@@ -100,18 +100,28 @@ describe('backend -> UI adapters', () => {
       total_latency_ms: 20,
       detections: [
         {
-          class: 'stupa',
+          class: 'setengah_bola',
           confidence: 0.95,
           bounding_box: [0, 0, 1, 1],
-          heritage_object: { id: 3, name: 'Stupa', slug: 'stupa', description: null },
-          geometry_mappings: [],
+          geometry_shape: {
+            id: 2,
+            name: 'Setengah Bola',
+            slug: 'setengah-bola',
+            description: null,
+          },
+          heritage_mappings: [
+            {
+              heritage_object: { id: 3, name: 'Stupa', slug: 'stupa', description: null },
+              semantics: 'didekati sebagai',
+            },
+          ],
         },
         {
           class: 'unknown',
           confidence: 0.4,
           bounding_box: [0, 0, 1, 1],
-          heritage_object: null,
-          geometry_mappings: [],
+          geometry_shape: null,
+          heritage_mappings: [],
         },
       ],
     };
@@ -120,6 +130,54 @@ describe('backend -> UI adapters', () => {
     expect(mapPanoramaNode(node).hotspots[0].target_node_id).toBe('8');
     expect(mapMlPrediction(prediction).detections).toEqual([
       { heritage_object_id: '3', label: 'Stupa', confidence: 0.95 },
+    ]);
+  });
+
+  it('maps only detections that resolve to heritage objects on the node', () => {
+    const prediction: BackendMlPrediction = {
+      model_version: 'geometry-yolo11s-v1',
+      inference_ms: 745,
+      total_latency_ms: 904,
+      detections: [
+        {
+          class: 'limas_segiempat',
+          confidence: 0.4899,
+          bounding_box: [531, 421, 569, 472],
+          geometry_shape: {
+            id: 98,
+            name: 'Limas Segi Empat',
+            slug: 'limas-segiempat',
+            description: null,
+          },
+          heritage_mappings: [],
+        },
+        {
+          class: 'setengah_bola',
+          confidence: 0.279,
+          bounding_box: [1, 194, 246, 526],
+          geometry_shape: {
+            id: 93,
+            name: 'Setengah Bola',
+            slug: 'setengah-bola',
+            description: null,
+          },
+          heritage_mappings: [
+            {
+              heritage_object: {
+                id: 95,
+                name: 'Stupa',
+                slug: 'stupa',
+                description: 'Elemen arsitektur Buddhis pada Candi Borobudur.',
+              },
+              semantics: 'didekati sebagai',
+            },
+          ],
+        },
+      ],
+    };
+
+    expect(mapMlPrediction(prediction).detections).toEqual([
+      { heritage_object_id: '95', label: 'Stupa', confidence: 0.279 },
     ]);
   });
 

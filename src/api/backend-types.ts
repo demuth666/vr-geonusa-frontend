@@ -169,12 +169,17 @@ export interface BackendLearningMaterial {
   geometry_mappings: BackendMaterialGeometryMapping[];
 }
 
+export interface BackendMlHeritageMapping {
+  heritage_object: BackendHeritageObject;
+  semantics: string;
+}
+
 export interface BackendMlDetection {
   class: string;
   confidence: number;
   bounding_box: number[];
-  heritage_object: BackendHeritageObject | null;
-  geometry_mappings: BackendGeometryMappingSummary[];
+  geometry_shape: BackendGeometryShape | null;
+  heritage_mappings: BackendMlHeritageMapping[];
 }
 
 export interface BackendMlPrediction {

@@ -132,17 +132,13 @@ export function mapMlPrediction(prediction: BackendMlPrediction): MlPredictionRe
     model_version: prediction.model_version,
     inference_ms: prediction.inference_ms,
     total_latency_ms: prediction.total_latency_ms,
-    detections: prediction.detections.flatMap((detection) => {
-      if (!detection.heritage_object) return [];
-
-      return [
-        {
-          heritage_object_id: id(detection.heritage_object.id),
-          label: detection.heritage_object.name,
-          confidence: detection.confidence,
-        },
-      ];
-    }),
+    detections: prediction.detections.flatMap((detection) =>
+      detection.heritage_mappings.map((mapping) => ({
+        heritage_object_id: id(mapping.heritage_object.id),
+        label: mapping.heritage_object.name,
+        confidence: detection.confidence,
+      }))
+    ),
   };
 }
 
