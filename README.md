@@ -166,7 +166,7 @@ Daftar kebutuhan integrasi awal (sudah diselesaikan) tetap tersimpan di
 - ✅ `npm run lint` — 0 error, 0 warning.
 - ✅ `npm run build` — sukses. `ExplorePage` (memuat A-Frame, ~1.3MB) dipisah
   jadi chunk sendiri via `React.lazy`, supaya landing/login/pretest ringan.
-- ✅ `npm test` — 33 test lulus:
+- ✅ `npm test` — 34 test lulus:
   - `test/critical-flows.test.tsx` — 16 test kritis PRD §55 + hasil prediksi
     ML, pemulihan write token setelah refresh, 401 → login, dan navigasi
     hotspot lewat keyboard. Render route asli dengan mock API; A-Frame diganti
@@ -182,11 +182,12 @@ Daftar kebutuhan integrasi awal (sudah diselesaikan) tetap tersimpan di
 - ✅ Dicek manual di Chrome (desktop 1440px dan simulasi HP 390px / 360px):
   landing, detail, tim, login, intro, pretest, eksplorasi (panorama asli,
   hotspot, identifikasi, materi, micro quiz).
+- ✅ Integrasi backend lokal: login, sesi aktif, dan prediksi ML lewat Vite
+  proxy, lalu uji UI Edge headless (eksplorasi → identifikasi → overlay Stupa)
+  dengan model `geometry-yolo11s-v1` dan kontrak backend v0.11.0.
 
 ## Yang BELUM diverifikasi
 
-- **Belum terhubung ke backend Laravel/ML sungguhan** — menunggu OpenAPI resmi
-  dan URL staging (lihat `docs/backend-api-requests.md`).
 - **Belum diuji di HP fisik maupun headset VR** (mode VR A-Frame, kontrol
   controller) — baru Chrome desktop dan simulasi mobile.
 - **Kompatibilitas Safari iOS** belum dicoba.

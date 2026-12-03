@@ -102,10 +102,23 @@ export interface BackendPanoramaAnnotation {
   heritage_object: BackendHeritageObjectSummary;
 }
 
+export interface BackendPanoramaGeometryHint {
+  id: number;
+  class: string;
+  confidence: number;
+  yaw: number;
+  pitch: number;
+  width_deg?: number | null;
+  height_deg?: number | null;
+  geometry_shape: BackendGeometryShape;
+  heritage_mappings: BackendMlHeritageMapping[];
+}
+
 export interface BackendPanoramaNode extends BackendPanoramaNodeSummary {
   area: BackendHeritageAreaReference;
   links: BackendPanoramaLink[];
   annotations: BackendPanoramaAnnotation[];
+  geometry_hints?: BackendPanoramaGeometryHint[];
 }
 
 export interface BackendLearningSession {
@@ -169,12 +182,17 @@ export interface BackendLearningMaterial {
   geometry_mappings: BackendMaterialGeometryMapping[];
 }
 
+export interface BackendMlHeritageMapping {
+  heritage_object: BackendHeritageObject;
+  semantics: string;
+}
+
 export interface BackendMlDetection {
   class: string;
   confidence: number;
   bounding_box: number[];
-  heritage_object: BackendHeritageObject | null;
-  geometry_mappings: BackendGeometryMappingSummary[];
+  geometry_shape: BackendGeometryShape | null;
+  heritage_mappings: BackendMlHeritageMapping[];
 }
 
 export interface BackendMlPrediction {

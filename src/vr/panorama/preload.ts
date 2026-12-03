@@ -18,6 +18,9 @@ export function neighborNodeIds(node: PanoramaNode): string[] {
 export function preloadImage(url: string): void {
   if (!url || preloadedImages.has(url)) return;
   const img = new Image();
+  // Cocokkan mode CORS WebGL/A-Frame agar cache preload untuk URL MinIO
+  // lintas-origin tidak menyebabkan canvas tainted atau gagal dimuat.
+  img.crossOrigin = 'anonymous';
   img.decoding = 'async';
   img.src = url;
   preloadedImages.set(url, img);

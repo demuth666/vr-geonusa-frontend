@@ -69,6 +69,10 @@ export function mapHeritageArea(area: BackendHeritageArea): HeritageArea {
     heritage_site_id: '',
     name: area.name,
     panorama_node_ids: area.panorama_nodes.map((node) => id(node.id)),
+    panorama_nodes: area.panorama_nodes.map((node) => ({
+      id: id(node.id),
+      name: node.name,
+    })),
   };
 }
 
@@ -88,6 +92,27 @@ export function mapPanoramaNode(node: BackendPanoramaNode): PanoramaNode {
       pitch: link.pitch,
       label: link.label,
     })),
+    geometry_hints: (node.geometry_hints ?? []).map((hint) => {
+      const mapping = hint.heritage_mappings[0];
+      return {
+        id: id(hint.id),
+        class_key: hint.class,
+        confidence: hint.confidence,
+        yaw: hint.yaw,
+        pitch: hint.pitch,
+        width_deg: hint.width_deg ?? null,
+        height_deg: hint.height_deg ?? null,
+        geometry_shape: {
+          id: id(hint.geometry_shape.id),
+          name: hint.geometry_shape.name,
+          slug: hint.geometry_shape.slug,
+          description: hint.geometry_shape.description,
+        },
+        heritage_object_id: mapping ? id(mapping.heritage_object.id) : null,
+        heritage_object_name: mapping ? mapping.heritage_object.name : null,
+        semantics: mapping ? mapping.semantics : null,
+      };
+    }),
   };
 }
 
@@ -132,17 +157,13 @@ export function mapMlPrediction(prediction: BackendMlPrediction): MlPredictionRe
     model_version: prediction.model_version,
     inference_ms: prediction.inference_ms,
     total_latency_ms: prediction.total_latency_ms,
-    detections: prediction.detections.flatMap((detection) => {
-      if (!detection.heritage_object) return [];
-
-      return [
-        {
-          heritage_object_id: id(detection.heritage_object.id),
-          label: detection.heritage_object.name,
-          confidence: detection.confidence,
-        },
-      ];
-    }),
+    detections: prediction.detections.flatMap((detection) =>
+      detection.heritage_mappings.map((mapping) => ({
+        heritage_object_id: id(mapping.heritage_object.id),
+        label: mapping.heritage_object.name,
+        confidence: detection.confidence,
+      }))
+    ),
   };
 }
 
