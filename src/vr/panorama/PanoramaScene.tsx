@@ -2,14 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import 'aframe';
 import type { PanoramaNode } from '@/types/api';
 import Hotspot from '@/vr/navigation/Hotspot';
+import GeometryHintBox from '@/vr/ml/GeometryHintBox';
 import Spinner from '@/components/Spinner';
 import { useUiStore } from '@/store/uiStore';
+import { povFromCameraRotation } from '@/vr/ml/povMatch';
 
 interface Props {
   node: PanoramaNode;
   onNavigate: (targetNodeId: string) => void;
   /** dipanggil host (ExplorePage) supaya identifikasi bisa mengambil screenshot + sudut kamera saat ini. */
   onSceneRef?: (sceneEl: any, cameraEl: any) => void;
+  /** dipanggil berkala ketika arah POV kamera siswa berubah. */
+  onPovChange?: (yaw: number, pitch: number) => void;
+  activeHintId?: string | null;
+  onSelectHint?: (hint: import('@/types/api').PanoramaGeometryHint) => void;
 }
 
 /**
@@ -19,7 +25,14 @@ interface Props {
  * manipulasi DOM lepas di luar siklus React), dengan cleanup saat node
  * berganti supaya tidak ada listener/entity menumpuk.
  */
-export default function PanoramaScene({ node, onNavigate, onSceneRef }: Props) {
+export default function PanoramaScene({
+  node,
+  onNavigate,
+  onSceneRef,
+  onPovChange,
+  activeHintId,
+  onSelectHint,
+}: Props) {
   const sceneRef = useRef<any>(null);
   const cameraRef = useRef<any>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -73,15 +86,23 @@ export default function PanoramaScene({ node, onNavigate, onSceneRef }: Props) {
     }
   }, [onSceneRef, node.id]);
 
-  // Catat yaw/pitch terakhir secara berkala supaya overlay materi bisa
-  // mengembalikan pandangan siswa ke sudut yang kurang lebih sama (PRD #34).
+  // Catat yaw/pitch terakhir + kabari ExplorePage saat POV berubah agar
+  // notifikasi deteksi geometri otomatis muncul tanpa call ML per frame.
   useEffect(() => {
+    onPovChange?.(node.initial_yaw, node.initial_pitch);
+    let ticks = 0;
     const interval = setInterval(() => {
       const rot = cameraRef.current?.getAttribute?.('rotation');
-      if (rot) setLastCamera(rot.y, rot.x);
-    }, 1000);
+      if (!rot) return;
+      ticks += 1;
+      if (ticks % 4 === 0) {
+        setLastCamera(rot.y, rot.x);
+      }
+      const pov = povFromCameraRotation(rot.x ?? 0, rot.y ?? 0);
+      onPovChange?.(pov.yaw, pov.pitch);
+    }, 250);
     return () => clearInterval(interval);
-  }, [setLastCamera]);
+  }, [node.id, node.initial_pitch, node.initial_yaw, onPovChange, setLastCamera]);
 
   return (
     <div ref={wrapperRef} className="vr-stage">
@@ -105,7 +126,7 @@ export default function PanoramaScene({ node, onNavigate, onSceneRef }: Props) {
         loading-screen="enabled: false"
         style={{ width: '100%', height: '100%' }}
       >
-        <a-sky ref={skyRef} data-node-id={node.id} src={node.image_url} rotation="0 0 0" />
+        <a-sky ref={skyRef} data-node-id={node.id} src={node.image_url} crossOrigin="anonymous" rotation="0 0 0" />
         <a-camera
           ref={cameraRef}
           rotation={`${node.initial_pitch} ${node.initial_yaw} 0`}
@@ -123,6 +144,14 @@ export default function PanoramaScene({ node, onNavigate, onSceneRef }: Props) {
             animation__defuse="property: scale; to: 1 1 1; dur: 200; startEvents: mouseleave"
           />
         </a-camera>
+        {(node.geometry_hints ?? []).map((hint) => (
+          <GeometryHintBox
+            key={hint.id}
+            hint={hint}
+            active={hint.id === activeHintId}
+            onSelect={onSelectHint}
+          />
+        ))}
         {node.hotspots.map((h) => (
           <Hotspot key={h.id} hotspot={h} onActivate={onNavigate} />
         ))}

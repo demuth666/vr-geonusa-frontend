@@ -17,11 +17,17 @@ export interface HeritageSite {
   status: 'available' | 'coming_soon';
 }
 
+export interface HeritageAreaNodeSummary {
+  id: string;
+  name: string;
+}
+
 export interface HeritageArea {
   id: string;
   heritage_site_id: string;
   name: string;
   panorama_node_ids: string[];
+  panorama_nodes?: HeritageAreaNodeSummary[];
 }
 
 export interface PanoramaHotspot {
@@ -32,6 +38,25 @@ export interface PanoramaHotspot {
   label: string;
 }
 
+export interface PanoramaGeometryHint {
+  id: string;
+  class_key: string;
+  confidence: number;
+  yaw: number;
+  pitch: number;
+  width_deg: number | null;
+  height_deg: number | null;
+  geometry_shape: {
+    id: string;
+    name: string;
+    slug: string;
+    description: string | null;
+  };
+  heritage_object_id: string | null;
+  heritage_object_name: string | null;
+  semantics: string | null;
+}
+
 export interface PanoramaNode {
   id: string;
   heritage_site_id: string;
@@ -40,6 +65,7 @@ export interface PanoramaNode {
   initial_yaw: number;
   initial_pitch: number;
   hotspots: PanoramaHotspot[];
+  geometry_hints?: PanoramaGeometryHint[];
 }
 
 export interface StudentProfile {

@@ -93,6 +93,22 @@ describe('backend -> UI adapters', () => {
         },
       ],
       annotations: [],
+      geometry_hints: [
+        {
+          id: 11,
+          class: 'kubus',
+          confidence: 0.82,
+          yaw: 15,
+          pitch: -5,
+          geometry_shape: {
+            id: 4,
+            name: 'Kubus',
+            slug: 'kubus',
+            description: 'Enam sisi persegi.',
+          },
+          heritage_mappings: [],
+        },
+      ],
     };
     const prediction: BackendMlPrediction = {
       model_version: 'dummy-v1',
@@ -127,7 +143,28 @@ describe('backend -> UI adapters', () => {
     };
 
     expect(mapHeritageArea(area).panorama_node_ids).toEqual(['7']);
-    expect(mapPanoramaNode(node).hotspots[0].target_node_id).toBe('8');
+    const mappedNode = mapPanoramaNode(node);
+    expect(mappedNode.hotspots[0].target_node_id).toBe('8');
+    expect(mappedNode.geometry_hints).toEqual([
+      {
+        id: '11',
+        class_key: 'kubus',
+        confidence: 0.82,
+        yaw: 15,
+        pitch: -5,
+        width_deg: null,
+        height_deg: null,
+        geometry_shape: {
+          id: '4',
+          name: 'Kubus',
+          slug: 'kubus',
+          description: 'Enam sisi persegi.',
+        },
+        heritage_object_id: null,
+        heritage_object_name: null,
+        semantics: null,
+      },
+    ]);
     expect(mapMlPrediction(prediction).detections).toEqual([
       { heritage_object_id: '3', label: 'Stupa', confidence: 0.95 },
     ]);

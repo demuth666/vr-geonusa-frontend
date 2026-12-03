@@ -336,8 +336,44 @@ button.nav-admin:disabled { opacity: .6; cursor: wait; }
   .detail-meta .hero-stat { flex: 1; }
 }
 
+/* ── Notifikasi deteksi geometri otomatis sesuai arah POV ── */
+.vr-hint-toast {
+  position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 120;
+  display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px);
+  padding: 10px 14px; border-radius: 14px;
+  background: rgba(15, 23, 42, 0.92); color: #F8FAFC;
+  border: 1.5px solid rgba(16, 185, 129, 0.7);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.35);
+  pointer-events: auto;
+}
+.vr-hint-toast-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vr-hint-toast-badge {
+  font-size: 10px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
+  color: #34D399;
+}
+.vr-hint-toast-title { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vr-hint-toast-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.vr-hint-toast-btn {
+  border: none; border-radius: 9px; padding: 7px 12px; cursor: pointer;
+  background: #10B981; color: #FFFFFF; font-family: inherit; font-size: 12px; font-weight: 800;
+}
+.vr-hint-toast-btn:hover { background: #0EAF7A; }
+.vr-hint-toast-close {
+  width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2);
+  background: transparent; color: #CBD5E1; font-size: 16px; line-height: 1; cursor: pointer;
+}
+.vr-hint-toast-close:hover { background: rgba(255,255,255,0.12); color: #FFFFFF; }
+
 /* ── Tombol hotspot HTML (keyboard / non-VR, PRD #49) di #tour-panel ── */
 #tour-panel { pointer-events: auto; }
+.tour-selectors { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.tour-select {
+  width: 100%; padding: 6px 10px; border-radius: 8px;
+  border: 1.5px solid #CBD5E1; background: #FFFFFF; color: #0F172A;
+  font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.tour-select:focus-visible { outline: 3px solid #10B981; outline-offset: 2px; }
 .tour-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .tour-nav-btn {
   display: inline-flex; align-items: center; gap: 6px;

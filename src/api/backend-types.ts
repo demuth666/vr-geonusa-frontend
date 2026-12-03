@@ -102,10 +102,23 @@ export interface BackendPanoramaAnnotation {
   heritage_object: BackendHeritageObjectSummary;
 }
 
+export interface BackendPanoramaGeometryHint {
+  id: number;
+  class: string;
+  confidence: number;
+  yaw: number;
+  pitch: number;
+  width_deg?: number | null;
+  height_deg?: number | null;
+  geometry_shape: BackendGeometryShape;
+  heritage_mappings: BackendMlHeritageMapping[];
+}
+
 export interface BackendPanoramaNode extends BackendPanoramaNodeSummary {
   area: BackendHeritageAreaReference;
   links: BackendPanoramaLink[];
   annotations: BackendPanoramaAnnotation[];
+  geometry_hints?: BackendPanoramaGeometryHint[];
 }
 
 export interface BackendLearningSession {

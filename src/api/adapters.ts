@@ -69,6 +69,10 @@ export function mapHeritageArea(area: BackendHeritageArea): HeritageArea {
     heritage_site_id: '',
     name: area.name,
     panorama_node_ids: area.panorama_nodes.map((node) => id(node.id)),
+    panorama_nodes: area.panorama_nodes.map((node) => ({
+      id: id(node.id),
+      name: node.name,
+    })),
   };
 }
 
@@ -88,6 +92,27 @@ export function mapPanoramaNode(node: BackendPanoramaNode): PanoramaNode {
       pitch: link.pitch,
       label: link.label,
     })),
+    geometry_hints: (node.geometry_hints ?? []).map((hint) => {
+      const mapping = hint.heritage_mappings[0];
+      return {
+        id: id(hint.id),
+        class_key: hint.class,
+        confidence: hint.confidence,
+        yaw: hint.yaw,
+        pitch: hint.pitch,
+        width_deg: hint.width_deg ?? null,
+        height_deg: hint.height_deg ?? null,
+        geometry_shape: {
+          id: id(hint.geometry_shape.id),
+          name: hint.geometry_shape.name,
+          slug: hint.geometry_shape.slug,
+          description: hint.geometry_shape.description,
+        },
+        heritage_object_id: mapping ? id(mapping.heritage_object.id) : null,
+        heritage_object_name: mapping ? mapping.heritage_object.name : null,
+        semantics: mapping ? mapping.semantics : null,
+      };
+    }),
   };
 }
 

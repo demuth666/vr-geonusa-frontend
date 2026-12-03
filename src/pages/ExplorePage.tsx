@@ -20,10 +20,13 @@ import NoDetectionOverlay from '@/features/ml-identification/NoDetectionOverlay'
 import MlErrorOverlay from '@/features/ml-identification/MlErrorOverlay';
 import PredictionResultOverlay from '@/features/ml-identification/PredictionResultOverlay';
 import MaterialOverlay from '@/features/ml-identification/MaterialOverlay';
+import GeometryHintToast from '@/features/ml-identification/GeometryHintToast';
+import GeometryShapeOverlay from '@/features/ml-identification/GeometryShapeOverlay';
+import { findMatchingGeometryHint } from '@/vr/ml/povMatch';
 import FinishConfirmOverlay from '@/features/learning-session/FinishConfirmOverlay';
 import Spinner from '@/components/Spinner';
 import ErrorState from '@/components/ErrorState';
-import type { LearningSession, MlDetection } from '@/types/api';
+import type { LearningSession, MlDetection, PanoramaGeometryHint } from '@/types/api';
 
 function ExploreContent({ session }: { session: LearningSession }) {
   const sessionId = session.id;
@@ -46,6 +49,9 @@ function ExploreContent({ session }: { session: LearningSession }) {
   const setActiveHeritageObjectId = useUiStore((s) => s.setActiveHeritageObjectId);
 
   const [detection, setDetection] = useState<MlDetection | null>(null);
+  const [pov, setPov] = useState<{ yaw: number; pitch: number }>({ yaw: 0, pitch: 0 });
+  const [dismissedHintIds, setDismissedHintIds] = useState<Set<string>>(() => new Set());
+  const [selectedHint, setSelectedHint] = useState<PanoramaGeometryHint | null>(null);
 
   const sceneRef = useRef<any>(null);
   const cameraRef = useRef<any>(null);
@@ -77,9 +83,28 @@ function ExploreContent({ session }: { session: LearningSession }) {
     cameraRef.current = cameraEl;
   }, []);
 
+  const handlePovChange = useCallback((yaw: number, pitch: number) => {
+    setPov((prev) =>
+      Math.abs(prev.yaw - yaw) < 0.5 && Math.abs(prev.pitch - pitch) < 0.5
+        ? prev
+        : { yaw, pitch }
+    );
+  }, []);
+
   function handleNavigate(targetNodeId: string) {
     setCurrentNodeId(targetNodeId);
+    setDismissedHintIds(new Set());
+    setSelectedHint(null);
     recordVisit.mutate(targetNodeId);
+  }
+
+  function handleSelectHint(hint: PanoramaGeometryHint) {
+    if (hint.heritage_object_id) {
+      setActiveHeritageObjectId(hint.heritage_object_id);
+      setOverlay('material');
+    } else {
+      setSelectedHint(hint);
+    }
   }
 
   function handleIdentify() {
@@ -141,13 +166,29 @@ function ExploreContent({ session }: { session: LearningSession }) {
 
   const progress = progressQuery.data;
   const node = nodeQuery.data;
-  const area = areasQuery.data?.find((a) => a.panorama_node_ids.includes(node.id));
+  const areas = areasQuery.data ?? [];
+  const area = areas.find((a) => a.panorama_node_ids.includes(node.id));
   const nodeIndex = area ? area.panorama_node_ids.indexOf(node.id) + 1 : null;
   const site = siteQuery.data;
+  const areaNodes =
+    area?.panorama_nodes ??
+    (area?.panorama_node_ids ?? []).map((nid, idx) => ({ id: nid, name: `Titik ${idx + 1}` }));
+  const showAreaJump = areas.length > 1 || node.hotspots.length === 0;
+  const activeHint =
+    overlay === 'none' && !selectedHint
+      ? findMatchingGeometryHint(node.geometry_hints ?? [], pov.yaw, pov.pitch, dismissedHintIds)
+      : null;
 
   return (
     <div className="vr-stage">
-      <PanoramaScene node={node} onNavigate={handleNavigate} onSceneRef={handleSceneRef} />
+      <PanoramaScene
+        node={node}
+        onNavigate={handleNavigate}
+        onSceneRef={handleSceneRef}
+        onPovChange={handlePovChange}
+        activeHintId={activeHint?.id ?? null}
+        onSelectHint={handleSelectHint}
+      />
 
       {/* ── HUD kiri atas (LFS #hud) ── */}
       <div id="hud" style={{ display: 'block' }}>
@@ -185,6 +226,40 @@ function ExploreContent({ session }: { session: LearningSession }) {
         <div className="tour-area-desc">
           Klik lingkaran untuk berpindah titik, lalu tekan Identifikasi saat melihat bagian candi.
         </div>
+        {showAreaJump && areas.length > 0 && (
+          <div className="tour-selectors">
+            <select
+              className="tour-select"
+              aria-label="Pilih area panorama"
+              value={area?.id ?? ''}
+              onChange={(e) => {
+                const targetArea = areas.find((a) => a.id === e.target.value);
+                const firstNodeId = targetArea?.panorama_node_ids[0];
+                if (firstNodeId) handleNavigate(firstNodeId);
+              }}
+            >
+              {areas.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({a.panorama_node_ids.length})
+                </option>
+              ))}
+            </select>
+            {areaNodes.length > 0 && (
+              <select
+                className="tour-select"
+                aria-label="Pilih titik panorama"
+                value={node.id}
+                onChange={(e) => handleNavigate(e.target.value)}
+              >
+                {areaNodes.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
         {/* PRD #49: padanan non-VR & keyboard untuk hotspot di scene — data sama dari API. */}
         {node.hotspots.length > 0 && (
           <nav className="tour-nav" aria-label="Pindah titik panorama">
@@ -208,7 +283,21 @@ function ExploreContent({ session }: { session: LearningSession }) {
         &nbsp;·&nbsp; ikon VR untuk mode headset
       </div>
 
-      {overlay === 'none' && <IdentifyButton onClick={handleIdentify} pending={predict.isPending} />}
+      {overlay === 'none' && !selectedHint && activeHint && (
+        <GeometryHintToast
+          hint={activeHint}
+          onLearn={handleSelectHint}
+          onDismiss={(hintId) =>
+            setDismissedHintIds((prev) => new Set(prev).add(hintId))
+          }
+        />
+      )}
+      {selectedHint && (
+        <GeometryShapeOverlay hint={selectedHint} onClose={() => setSelectedHint(null)} />
+      )}
+      {overlay === 'none' && !selectedHint && (
+        <IdentifyButton onClick={handleIdentify} pending={predict.isPending} />
+      )}
       {overlay === 'identifying' && <IdentifyingOverlay />}
       {overlay === 'no-detection' && <NoDetectionOverlay onClose={() => setOverlay('none')} />}
       {overlay === 'ml-error' && <MlErrorOverlay onRetry={handleIdentify} onClose={() => setOverlay('none')} />}
