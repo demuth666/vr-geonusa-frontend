@@ -112,7 +112,13 @@ function ExploreContent({ session }: { session: LearningSession }) {
   function handleFinish() {
     completeExploration.mutate(undefined, {
       onSuccess: (newSession) => {
-        navigate(sessionPhaseToPath(newSession.id, newSession.phase), { replace: true });
+        // Setelah eksplorasi, siswa mengerjakan 3 aktivitas Laboratorium
+        // Spasial dulu (langkah frontend, fase backend tetap `posttest`).
+        const next =
+          newSession.phase === 'posttest'
+            ? `/app/borobudur/session/${newSession.id}/aktivitas/1`
+            : sessionPhaseToPath(newSession.id, newSession.phase);
+        navigate(next, { replace: true });
       },
     });
   }
@@ -152,7 +158,6 @@ function ExploreContent({ session }: { session: LearningSession }) {
       {/* ── HUD kiri atas (LFS #hud) ── */}
       <div id="hud" style={{ display: 'block' }}>
         <div id="hud-scene">
-          <span className="hud-green-dot" aria-hidden="true" />
           <div>
             <div className="hud-label">VR-GeoNusa · Tur 360°</div>
             <div className="hud-name">{site?.name ?? 'Borobudur'}</div>

@@ -107,7 +107,7 @@
 }
 #splash .splash-error { color: #DC2626; font-size: 0.75em; margin: -4px 0 10px; min-height: 1em; text-align: center; font-weight: 700; }
 
-/* ── HUD (top-left) — light glassmorphic pill ─────── */
+/* ── HUD (top-left) ───────────────────────────────── */
 #hud {
   position: fixed; top: 16px; left: 16px; z-index: 100;
   pointer-events: none; font-family: inherit;
@@ -119,11 +119,7 @@
   box-shadow: 0 4px 20px rgba(15,23,42,0.10), 0 1px 0 rgba(255,255,255,0.8);
   display: flex; align-items: center; gap: 10px;
 }
-.hud-green-dot {
-  width: 8px; height: 8px; border-radius: 50%; background: #10B981; flex-shrink: 0;
-  box-shadow: 0 0 0 3px rgba(16,185,129,0.20);
-}
-#hud-scene .hud-label { color: #10B981; font-size: 9px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; display: block; }
+#hud-scene .hud-label { color: #047857; font-size: 9px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; display: block; }
 #hud-scene .hud-name  { color: #0F172A; font-size: 15px; font-weight: 800; margin-top: 1px; display: block; }
 #hud-scene .hud-loc   { color: #64748B; font-size: 10.5px; margin-top: 0; display: block; }
 
@@ -208,9 +204,8 @@
   text-transform: uppercase; margin-bottom: 5px; font-weight: 700;
 }
 #info-overlay .element-tag {
-  display: inline-block; background: #FEF3C7; border: 1px solid #FDE68A;
-  color: #92400E; font-size: 10px; font-weight: 700; letter-spacing: 0.3px;
-  border-radius: 6px; padding: 2px 9px; margin-bottom: 10px;
+  color: #B45309; font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
+  text-transform: uppercase; margin-bottom: 10px;
 }
 
 /* ── Loading indicator ────────────────────────────── */

@@ -71,13 +71,13 @@ export default function BorobudurIntroPage() {
         </>
       ) : (
         <>
-          <ul className="intro-list" aria-label="Dalam pengalaman ini kamu akan">
+          <ol className="intro-list" aria-label="Dalam pengalaman ini kamu akan">
             <li>menjelajahi panorama Candi Borobudur,</li>
             <li>mengamati elemen arsitektur,</li>
             <li>mengidentifikasi bentuk,</li>
             <li>mempelajari konsep geometri,</li>
-            <li>menjawab aktivitas pembelajaran.</li>
-          </ul>
+            <li>mengerjakan 3 aktivitas laboratorium spasial.</li>
+          </ol>
           {createSession.isError && (
             <div className="splash-error-box">
               <ErrorState error={createSession.error} onRetry={handleCreate} />
@@ -90,7 +90,7 @@ export default function BorobudurIntroPage() {
       )}
 
       <div className="meta">
-        Pretest singkat → jelajahi panorama 360° → identifikasi bentuk → kuis → posttest.
+        Pretest singkat → jelajahi panorama 360° → identifikasi bentuk → kuis → 3 aktivitas → posttest.
         <br />
         Klik lingkaran untuk berpindah titik · tekan "Identifikasi" untuk mengenali bentuk
       </div>
