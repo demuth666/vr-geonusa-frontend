@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import SessionPhaseGuard from '@/features/learning-session/SessionPhaseGuard';
 import {
@@ -13,6 +13,11 @@ import { sessionPhaseToPath } from '@/utils/session-routing';
 import { captureViewport } from '@/vr/ml/capture';
 import PanoramaScene from '@/vr/panorama/PanoramaScene';
 import { usePreloadNeighborPanoramas } from '@/vr/panorama/preload';
+import {
+  resolveDirectionalTargets,
+  type DirectionalTargets,
+  type NavDirection,
+} from '@/vr/navigation/direction';
 import ProgressBar from '@/features/progress/ProgressBar';
 import IdentifyButton from '@/features/ml-identification/IdentifyButton';
 import IdentifyingOverlay from '@/features/ml-identification/IdentifyingOverlay';
@@ -28,13 +33,26 @@ import Spinner from '@/components/Spinner';
 import ErrorState from '@/components/ErrorState';
 import type { LearningSession, MlDetection, PanoramaGeometryHint } from '@/types/api';
 
+const CONTROLS_HINT_KEY = 'vr_controls_hint_seen';
+const NODE_HINT_DELAY_MS = 3000;
+const HINT_DWELL_MS = 200;
+
+function readControlsHintVisible(): boolean {
+  try {
+    return sessionStorage.getItem(CONTROLS_HINT_KEY) !== '1';
+  } catch {
+    return true;
+  }
+}
+
 function ExploreContent({ session }: { session: LearningSession }) {
   const sessionId = session.id;
   const navigate = useNavigate();
 
   const areasQuery = useHeritageAreas('borobudur');
   const siteQuery = useHeritageSite('borobudur');
-  const [hintVisible, setHintVisible] = useState(true);
+  const [hintVisible, setHintVisible] = useState(readControlsHintVisible);
+  const [areaPickerOpen, setAreaPickerOpen] = useState(false);
   const [currentNodeId, setCurrentNodeId] = useState<string | null>(
     session.current_panorama_node_id
   );
@@ -52,6 +70,9 @@ function ExploreContent({ session }: { session: LearningSession }) {
   const [pov, setPov] = useState<{ yaw: number; pitch: number }>({ yaw: 0, pitch: 0 });
   const [dismissedHintIds, setDismissedHintIds] = useState<Set<string>>(() => new Set());
   const [selectedHint, setSelectedHint] = useState<PanoramaGeometryHint | null>(null);
+  const [nodeHintsReady, setNodeHintsReady] = useState(false);
+  const [hintNudgeDismissed, setHintNudgeDismissed] = useState(false);
+  const [settledHintId, setSettledHintId] = useState<string | null>(null);
 
   const sceneRef = useRef<any>(null);
   const cameraRef = useRef<any>(null);
@@ -71,12 +92,50 @@ function ExploreContent({ session }: { session: LearningSession }) {
 
   const nodeQuery = usePanoramaNode(currentNodeId);
 
-  // LFS: petunjuk kontrol hilang otomatis setelah 8 detik.
+  // Tampilkan petunjuk kontrol sekali per sesi selama 5 detik agar tidak mengganggu.
   useEffect(() => {
-    const t = setTimeout(() => setHintVisible(false), 8000);
+    if (!hintVisible) return;
+    const t = setTimeout(() => {
+      setHintVisible(false);
+      try {
+        sessionStorage.setItem(CONTROLS_HINT_KEY, '1');
+      } catch {
+        // Abaikan jika sessionStorage dibatasi.
+      }
+    }, 5000);
     return () => clearTimeout(t);
-  }, []);
+  }, [hintVisible]);
   usePreloadNeighborPanoramas(nodeQuery.data);
+
+  const activeNodeId = nodeQuery.data?.id ?? null;
+
+  // Tunda kemunculan hint 3 detik setelah tiba di titik panorama baru agar siswa menikmati pemandangan dulu.
+  useEffect(() => {
+    setNodeHintsReady(false);
+    if (!activeNodeId) return;
+    const timer = setTimeout(() => setNodeHintsReady(true), NODE_HINT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [activeNodeId]);
+
+  const candidateHintId =
+    nodeHintsReady && overlay === 'none' && !selectedHint && nodeQuery.data
+      ? (findMatchingGeometryHint(
+          nodeQuery.data.geometry_hints ?? [],
+          pov.yaw,
+          pov.pitch,
+          dismissedHintIds
+        )?.id ?? null)
+      : null;
+
+  // Tahan sejenak sebelum mengaktifkan pin & toast supaya menoleh cepat tidak berkedip.
+  useEffect(() => {
+    if (!candidateHintId) {
+      setSettledHintId(null);
+      return;
+    }
+    const timer = setTimeout(() => setSettledHintId(candidateHintId), HINT_DWELL_MS);
+    return () => clearTimeout(timer);
+  }, [candidateHintId]);
 
   const handleSceneRef = useCallback((sceneEl: any, cameraEl: any) => {
     sceneRef.current = sceneEl;
@@ -91,12 +150,73 @@ function ExploreContent({ session }: { session: LearningSession }) {
     );
   }, []);
 
-  function handleNavigate(targetNodeId: string) {
-    setCurrentNodeId(targetNodeId);
-    setDismissedHintIds(new Set());
-    setSelectedHint(null);
-    recordVisit.mutate(targetNodeId);
-  }
+  const { mutate: mutateRecordVisit } = recordVisit;
+
+  const handleNavigate = useCallback(
+    (targetNodeId: string) => {
+      setCurrentNodeId(targetNodeId);
+      setDismissedHintIds(new Set());
+      setSelectedHint(null);
+      setNodeHintsReady(false);
+      setHintNudgeDismissed(false);
+      setSettledHintId(null);
+      setAreaPickerOpen(false);
+      mutateRecordVisit(targetNodeId);
+    },
+    [mutateRecordVisit]
+  );
+
+  const directionalTargets = useMemo<DirectionalTargets | null>(() => {
+    if (!nodeQuery.data) return null;
+    return resolveDirectionalTargets({
+      node: nodeQuery.data,
+      povYaw: pov.yaw,
+    });
+  }, [nodeQuery.data, pov.yaw]);
+
+  useEffect(() => {
+    if (overlay !== 'none' || selectedHint || !directionalTargets) return;
+
+    const keyToDirection: Record<string, NavDirection> = {
+      w: 'forward',
+      W: 'forward',
+      ArrowUp: 'forward',
+      s: 'backward',
+      S: 'backward',
+      ArrowDown: 'backward',
+      a: 'left',
+      A: 'left',
+      ArrowLeft: 'left',
+      d: 'right',
+      D: 'right',
+      ArrowRight: 'right',
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      const targetEl = e.target as HTMLElement | null;
+      if (
+        targetEl &&
+        (targetEl.tagName === 'INPUT' ||
+          targetEl.tagName === 'TEXTAREA' ||
+          targetEl.tagName === 'SELECT' ||
+          targetEl.isContentEditable)
+      ) {
+        return;
+      }
+
+      const direction = keyToDirection[e.key];
+      if (!direction) return;
+      const target = directionalTargets[direction];
+      if (!target) return;
+
+      e.preventDefault();
+      handleNavigate(target.nodeId);
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [overlay, selectedHint, directionalTargets, handleNavigate]);
 
   function handleSelectHint(hint: PanoramaGeometryHint) {
     if (hint.heritage_object_id) {
@@ -180,9 +300,12 @@ function ExploreContent({ session }: { session: LearningSession }) {
     area?.panorama_nodes ??
     (area?.panorama_node_ids ?? []).map((nid, idx) => ({ id: nid, name: `Titik ${idx + 1}` }));
   const showAreaJump = areas.length > 1 || node.hotspots.length === 0;
+  const availableHints = (node.geometry_hints ?? []).filter(
+    (hint) => !dismissedHintIds.has(hint.id)
+  );
   const activeHint =
-    overlay === 'none' && !selectedHint
-      ? findMatchingGeometryHint(node.geometry_hints ?? [], pov.yaw, pov.pitch, dismissedHintIds)
+    nodeHintsReady && overlay === 'none' && !selectedHint && settledHintId
+      ? availableHints.find((hint) => hint.id === settledHintId) ?? null
       : null;
 
   return (
@@ -193,6 +316,7 @@ function ExploreContent({ session }: { session: LearningSession }) {
         onSceneRef={handleSceneRef}
         onPovChange={handlePovChange}
         activeHintId={activeHint?.id ?? null}
+        showHints={nodeHintsReady}
         onSelectHint={handleSelectHint}
       />
 
@@ -220,18 +344,29 @@ function ExploreContent({ session }: { session: LearningSession }) {
         </button>
       </div>
 
-      {/* ── Panel area kiri bawah (LFS #tour-panel) ── */}
+      {/* ── Panel area kiri bawah (ringkas; selector bisa dibuka saat perlu) ── */}
       <div id="tour-panel">
-        <div className="tour-area-label">Area Saat Ini</div>
-        <div className="tour-area-name">{node.name}</div>
+        <div className="tour-panel-head">
+          <div>
+            <div className="tour-area-label">Area Saat Ini</div>
+            <div className="tour-area-name">{node.name}</div>
+          </div>
+          {showAreaJump && areas.length > 0 && (
+            <button
+              type="button"
+              className="tour-panel-toggle"
+              aria-expanded={areaPickerOpen}
+              onClick={() => setAreaPickerOpen((open) => !open)}
+            >
+              {areaPickerOpen ? 'Tutup' : 'Pilih Area'}
+            </button>
+          )}
+        </div>
         <div className="tour-area-pos">
           {area?.name ?? ''}
           {nodeIndex && area ? ` · Titik ${nodeIndex} dari ${area.panorama_node_ids.length}` : ''}
         </div>
-        <div className="tour-area-desc">
-          Klik lingkaran untuk berpindah titik, lalu tekan Identifikasi saat melihat bagian candi.
-        </div>
-        {showAreaJump && areas.length > 0 && (
+        {areaPickerOpen && showAreaJump && areas.length > 0 && (
           <div className="tour-selectors">
             <select
               className="tour-select"
@@ -282,10 +417,10 @@ function ExploreContent({ session }: { session: LearningSession }) {
         )}
       </div>
 
-      {/* ── Petunjuk kontrol (LFS #controls-hint) ── */}
+      {/* ── Petunjuk kontrol (tampil sekali per sesi) ── */}
       <div id="controls-hint" className={hintVisible ? '' : 'hidden'}>
-        Geser mouse / layar untuk melihat sekeliling &nbsp;·&nbsp; klik atau tatap lingkaran untuk berpindah
-        &nbsp;·&nbsp; ikon VR untuk mode headset
+        Geser untuk melihat sekeliling &nbsp;·&nbsp; klik lingkaran untuk berpindah
+        &nbsp;·&nbsp; WASD / panah untuk arah tautan &nbsp;·&nbsp; ikon VR untuk headset
       </div>
 
       {overlay === 'none' && !selectedHint && activeHint && (
@@ -297,6 +432,29 @@ function ExploreContent({ session }: { session: LearningSession }) {
           }
         />
       )}
+      {overlay === 'none' &&
+        !selectedHint &&
+        nodeHintsReady &&
+        !activeHint &&
+        availableHints.length > 0 &&
+        !hintNudgeDismissed && (
+          <div className="vr-hint-toast vr-hint-nudge" role="status" aria-live="polite">
+            <div className="vr-hint-toast-body">
+              <span className="vr-hint-toast-badge">Petunjuk Geometri Aktif</span>
+              <span className="vr-hint-nudge-text">
+                Ada {availableHints.length} pin objek di sekitar — geser pandangan untuk melihatnya
+              </span>
+            </div>
+            <button
+              type="button"
+              className="vr-hint-toast-close"
+              aria-label="Tutup petunjuk pin"
+              onClick={() => setHintNudgeDismissed(true)}
+            >
+              ×
+            </button>
+          </div>
+        )}
       {selectedHint && (
         <GeometryShapeOverlay hint={selectedHint} onClose={() => setSelectedHint(null)} />
       )}

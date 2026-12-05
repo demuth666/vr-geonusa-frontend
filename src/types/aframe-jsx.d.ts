@@ -8,6 +8,7 @@ declare namespace JSX {
     'a-sky': any;
     'a-camera': any;
     'a-entity': any;
+    'a-circle': any;
     'a-ring': any;
     'a-plane': any;
     'a-text': any;

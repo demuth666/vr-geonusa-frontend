@@ -15,6 +15,7 @@ interface Props {
   /** dipanggil berkala ketika arah POV kamera siswa berubah. */
   onPovChange?: (yaw: number, pitch: number) => void;
   activeHintId?: string | null;
+  showHints?: boolean;
   onSelectHint?: (hint: import('@/types/api').PanoramaGeometryHint) => void;
 }
 
@@ -31,6 +32,7 @@ export default function PanoramaScene({
   onSceneRef,
   onPovChange,
   activeHintId,
+  showHints = true,
   onSelectHint,
 }: Props) {
   const sceneRef = useRef<any>(null);
@@ -41,6 +43,7 @@ export default function PanoramaScene({
   // begitu status "loaded" otomatis false begitu node berganti (dihitung saat
   // render, tanpa effect reset yang bisa kalah balapan dengan event texture).
   const [loadedNodeId, setLoadedNodeId] = useState<string | null>(null);
+  const [isVrMode, setIsVrMode] = useState(false);
   const textureLoaded = loadedNodeId === node.id;
   const setLastCamera = useUiStore((s) => s.setLastCamera);
 
@@ -81,9 +84,19 @@ export default function PanoramaScene({
   }, [node.id]);
 
   useEffect(() => {
-    if (sceneRef.current && cameraRef.current) {
-      onSceneRef?.(sceneRef.current, cameraRef.current);
+    const sceneEl = sceneRef.current;
+    if (sceneEl && cameraRef.current) {
+      onSceneRef?.(sceneEl, cameraRef.current);
     }
+    if (!sceneEl?.addEventListener) return;
+    const onEnterVr = () => setIsVrMode(true);
+    const onExitVr = () => setIsVrMode(false);
+    sceneEl.addEventListener('enter-vr', onEnterVr);
+    sceneEl.addEventListener('exit-vr', onExitVr);
+    return () => {
+      sceneEl.removeEventListener('enter-vr', onEnterVr);
+      sceneEl.removeEventListener('exit-vr', onExitVr);
+    };
   }, [onSceneRef, node.id]);
 
   // Catat yaw/pitch terakhir + kabari ExplorePage saat POV berubah agar
@@ -122,6 +135,8 @@ export default function PanoramaScene({
         ref={sceneRef}
         embedded
         renderer="colorManagement: true; preserveDrawingBuffer: true; antialias: true"
+        cursor={isVrMode ? undefined : 'rayOrigin: mouse'}
+        raycaster={isVrMode ? undefined : 'objects: .clickable; far: 25'}
         vr-mode-ui="enabled: true"
         loading-screen="enabled: false"
         style={{ width: '100%', height: '100%' }}
@@ -133,14 +148,15 @@ export default function PanoramaScene({
           look-controls="pointerLockEnabled: false; reverseMouseDrag: false"
           wasd-controls="enabled: false"
         >
-          {/* Kursor gaze LFS: cyan, fuse 1 detik (bisa dipakai di headset tanpa controller). */}
+          {/* Fuse gaze aktif hanya di mode headset VR (1.5s) supaya tidak memicu klik tak sengaja saat menoleh di layar biasa. */}
           <a-cursor
-            fuse="true"
-            fuse-timeout="1000"
+            fuse={isVrMode ? 'true' : 'false'}
+            fuse-timeout="1500"
             color="#00e5ff"
-            opacity="0.8"
+            opacity={isVrMode ? '0.85' : '0.35'}
+            scale={isVrMode ? '1 1 1' : '0.55 0.55 0.55'}
             raycaster="objects: .clickable; far: 25"
-            animation__fusing="property: scale; from: 1 1 1; to: 0.5 0.5 0.5; dur: 1000; startEvents: fusing"
+            animation__fusing="property: scale; from: 1 1 1; to: 0.5 0.5 0.5; dur: 1500; startEvents: fusing"
             animation__defuse="property: scale; to: 1 1 1; dur: 200; startEvents: mouseleave"
           />
         </a-camera>
@@ -149,6 +165,7 @@ export default function PanoramaScene({
             key={hint.id}
             hint={hint}
             active={hint.id === activeHintId}
+            visible={showHints}
             onSelect={onSelectHint}
           />
         ))}

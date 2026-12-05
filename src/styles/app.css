@@ -339,34 +339,49 @@ button.nav-admin:disabled { opacity: .6; cursor: wait; }
 /* ── Notifikasi deteksi geometri otomatis sesuai arah POV ── */
 .vr-hint-toast {
   position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 120;
-  display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px);
-  padding: 10px 14px; border-radius: 14px;
-  background: rgba(15, 23, 42, 0.92); color: #F8FAFC;
-  border: 1.5px solid rgba(16, 185, 129, 0.7);
+  display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px);
+  padding: 8px 12px; border-radius: 12px;
+  background: rgba(15, 23, 42, 0.84); color: #F8FAFC;
+  border: 1px solid rgba(52, 211, 153, 0.45);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.35);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
   pointer-events: auto;
+  animation: vrHintFadeIn 0.18s ease-out;
 }
-.vr-hint-toast-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+@keyframes vrHintFadeIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-4px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+.vr-hint-toast-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .vr-hint-toast-badge {
-  font-size: 10px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
+  font-size: 9px; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase;
   color: #34D399;
 }
-.vr-hint-toast-title { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vr-hint-toast-title { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vr-hint-nudge-text { font-size: 12px; font-weight: 600; color: #E2E8F0; }
 .vr-hint-toast-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .vr-hint-toast-btn {
-  border: none; border-radius: 9px; padding: 7px 12px; cursor: pointer;
+  border: none; border-radius: 8px; padding: 6px 11px; cursor: pointer;
   background: #10B981; color: #FFFFFF; font-family: inherit; font-size: 12px; font-weight: 800;
 }
 .vr-hint-toast-btn:hover { background: #0EAF7A; }
 .vr-hint-toast-close {
-  width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2);
-  background: transparent; color: #CBD5E1; font-size: 16px; line-height: 1; cursor: pointer;
+  width: 26px; height: 26px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.18);
+  background: transparent; color: #CBD5E1; font-size: 15px; line-height: 1; cursor: pointer;
 }
 .vr-hint-toast-close:hover { background: rgba(255,255,255,0.12); color: #FFFFFF; }
 
 /* ── Tombol hotspot HTML (keyboard / non-VR, PRD #49) di #tour-panel ── */
-#tour-panel { pointer-events: auto; }
+#tour-panel { pointer-events: auto; padding: 12px 14px; }
+.tour-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.tour-panel-toggle {
+  flex-shrink: 0; padding: 4px 9px; border-radius: 7px; cursor: pointer;
+  border: 1px solid #CBD5E1; background: #F8FAFC; color: #334155;
+  font-family: inherit; font-size: 11px; font-weight: 700;
+  transition: background 0.15s, border-color 0.15s;
+}
+.tour-panel-toggle:hover { background: #F1F5F9; border-color: #94A3B8; }
+.tour-panel-toggle:focus-visible { outline: 3px solid #10B981; outline-offset: 2px; }
 .tour-selectors { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .tour-select {
   width: 100%; padding: 6px 10px; border-radius: 8px;

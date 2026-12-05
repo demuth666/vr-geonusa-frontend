@@ -31,6 +31,29 @@ import type {
 
 const id = (value: number | string): string => String(value);
 
+const LOCAL_MINIO_ORIGINS = new Set(['http://127.0.0.1:9000', 'http://localhost:9000']);
+const LOCAL_BACKEND_ORIGINS = new Set(['http://127.0.0.1:8000', 'http://localhost:8000']);
+
+/**
+ * Saat mode dev (termasuk lewat tunnel ngrok), ubah URL aset MinIO/storage lokal
+ * menjadi path relatif agar permintaan diproxy oleh Vite pada origin yang sama.
+ */
+export function normalizeMediaUrl(url: string): string {
+  if (!url || !import.meta.env.DEV) return url;
+  try {
+    const parsed = new URL(url);
+    if (LOCAL_MINIO_ORIGINS.has(parsed.origin)) {
+      return `${parsed.pathname}${parsed.search}`;
+    }
+    if (LOCAL_BACKEND_ORIGINS.has(parsed.origin) && parsed.pathname.startsWith('/storage/')) {
+      return `${parsed.pathname}${parsed.search}`;
+    }
+  } catch {
+    // URL relatif — biarkan apa adanya.
+  }
+  return url;
+}
+
 export function mapStudentProfile(user: BackendAuthenticatedStudent): StudentProfile {
   const profile = user.student_profile;
 
@@ -53,7 +76,7 @@ export function mapHeritageSite(site: BackendHeritageSite): HeritageSite {
     // The backend does not model marketing location/status fields yet. The
     // UI hides sections whose content is empty instead of inventing content.
     location: '',
-    cover_image_url: site.cover_image_url,
+    cover_image_url: normalizeMediaUrl(site.cover_image_url),
     short_description: site.description ?? '',
     description: site.description ?? '',
     learning_objectives: [],
@@ -81,7 +104,7 @@ export function mapPanoramaNode(node: BackendPanoramaNode): PanoramaNode {
     id: id(node.id),
     heritage_site_id: id(node.area.heritage_site.id),
     name: node.name,
-    image_url: node.panorama_url,
+    image_url: normalizeMediaUrl(node.panorama_url),
     // Panorama orientation is not part of the API contract yet.
     initial_yaw: 0,
     initial_pitch: 0,

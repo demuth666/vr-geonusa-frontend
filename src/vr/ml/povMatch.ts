@@ -39,12 +39,14 @@ export function angularDistanceDeg(
   return (Math.acos(Math.max(-1, Math.min(1, dot))) * 180) / Math.PI;
 }
 
+export const DEFAULT_HINT_MATCH_ANGLE_DEG = 25;
+
 export function findMatchingGeometryHint(
   hints: readonly PanoramaGeometryHint[],
   cameraYaw: number,
   cameraPitch: number,
   dismissedIds: ReadonlySet<string>,
-  maxAngleDeg = 25
+  maxAngleDeg = DEFAULT_HINT_MATCH_ANGLE_DEG
 ): PanoramaGeometryHint | null {
   let best: { hint: PanoramaGeometryHint; distance: number } | null = null;
 

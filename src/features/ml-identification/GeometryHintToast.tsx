@@ -9,7 +9,6 @@ export default function GeometryHintToast({
   onLearn: (hint: PanoramaGeometryHint) => void;
   onDismiss: (hintId: string) => void;
 }) {
-  const pct = Math.max(0, Math.min(100, Math.round(hint.confidence * 100)));
   const title = hint.heritage_object_name
     ? `${hint.heritage_object_name} · ${hint.geometry_shape.name}`
     : hint.geometry_shape.name;
@@ -17,12 +16,12 @@ export default function GeometryHintToast({
   return (
     <div className="vr-hint-toast" role="status" aria-live="polite">
       <div className="vr-hint-toast-body">
-        <span className="vr-hint-toast-badge">Objek Terdeteksi · {pct}%</span>
+        <span className="vr-hint-toast-badge">Bentuk Geometri</span>
         <strong className="vr-hint-toast-title">{title}</strong>
       </div>
       <div className="vr-hint-toast-actions">
         <button type="button" className="vr-hint-toast-btn" onClick={() => onLearn(hint)}>
-          Pelajari Bentuk
+          Pelajari
         </button>
         <button
           type="button"

@@ -40,6 +40,7 @@ describe('POV geometry hint matching', () => {
     expect(angularDistanceDeg(175, 0, -175, 0)).toBeCloseTo(10, 1);
     expect(findMatchingGeometryHint(hints, -175, 2, new Set())?.id).toBe('1');
     expect(findMatchingGeometryHint(hints, -175, 2, new Set(['1']))).toBeNull();
+    expect(findMatchingGeometryHint(hints, 10, 0, new Set())).toBeNull();
   });
 });
 

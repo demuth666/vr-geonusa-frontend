@@ -280,4 +280,34 @@ describe('PRD #55 critical frontend tests', () => {
       expect(screen.getByTestId('panorama').getAttribute('data-node-id')).toBe('node-2')
     );
   });
+
+  it('WASD and arrow keys follow backend hotspot links without inventing unlinked hotspots', async () => {
+    const user = userEvent.setup();
+    const s = authedSession('exploration');
+    renderApp(`${base(s.id)}/explore`);
+    await screen.findByTestId('panorama');
+
+    const nav = screen.getByRole('navigation', { name: 'Pindah titik panorama' });
+    expect(within(nav).getByRole('button', { name: 'Maju' })).toBeTruthy();
+    expect(within(nav).queryByRole('button', { name: /Kanan:/i })).toBeNull();
+
+    // node-1 hanya punya hotspot ke depan (node-2); tombol kiri tidak mengarang tujuan.
+    await user.keyboard('a');
+    expect(screen.getByTestId('panorama').getAttribute('data-node-id')).toBe('node-1');
+
+    await user.keyboard('w');
+    await waitFor(() =>
+      expect(screen.getByTestId('panorama').getAttribute('data-node-id')).toBe('node-2')
+    );
+
+    await user.keyboard('{ArrowUp}');
+    await waitFor(() =>
+      expect(screen.getByTestId('panorama').getAttribute('data-node-id')).toBe('node-3')
+    );
+
+    await user.keyboard('s');
+    await waitFor(() =>
+      expect(screen.getByTestId('panorama').getAttribute('data-node-id')).toBe('node-2')
+    );
+  });
 });

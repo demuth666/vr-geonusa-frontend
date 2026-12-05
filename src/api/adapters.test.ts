@@ -8,6 +8,7 @@ import {
   mapMlPrediction,
   mapPanoramaNode,
   mapSessionResult,
+  normalizeMediaUrl,
 } from './adapters';
 import type {
   BackendAssessmentAttempt,
@@ -303,5 +304,13 @@ describe('backend -> UI adapters', () => {
     });
     expect(mapped).not.toHaveProperty('pretest_score');
     expect(mapped).not.toHaveProperty('posttest_score');
+  });
+
+  it('rewrites local MinIO and Laravel storage URLs to relative proxy paths in dev', () => {
+    expect(
+      normalizeMediaUrl('http://127.0.0.1:9000/vr-geonusa-dev/panoramas/borobudur/stupa-induk.jpg')
+    ).toBe('/vr-geonusa-dev/panoramas/borobudur/stupa-induk.jpg');
+    expect(normalizeMediaUrl('http://localhost:8000/storage/cover.jpg')).toBe('/storage/cover.jpg');
+    expect(normalizeMediaUrl('https://cdn.test/stupa.jpg')).toBe('https://cdn.test/stupa.jpg');
   });
 });

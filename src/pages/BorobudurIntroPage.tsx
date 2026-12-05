@@ -87,7 +87,7 @@ export default function BorobudurIntroPage() {
             <li>mengidentifikasi bentuk,</li>
             <li>mempelajari konsep geometri,</li>
             <li>menjawab aktivitas pembelajaran.</li>
-          </ul>
+          </ol>
           {!respondentCode && meQuery.isSuccess && (
             <div className="splash-error-box" role="alert">
               Akunmu belum terdaftar sebagai partisipan penelitian. Hubungi guru atau peneliti
