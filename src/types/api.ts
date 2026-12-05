@@ -17,11 +17,17 @@ export interface HeritageSite {
   status: 'available' | 'coming_soon';
 }
 
+export interface HeritageAreaNodeSummary {
+  id: string;
+  name: string;
+}
+
 export interface HeritageArea {
   id: string;
   heritage_site_id: string;
   name: string;
   panorama_node_ids: string[];
+  panorama_nodes?: HeritageAreaNodeSummary[];
 }
 
 export interface PanoramaHotspot {
@@ -32,6 +38,25 @@ export interface PanoramaHotspot {
   label: string;
 }
 
+export interface PanoramaGeometryHint {
+  id: string;
+  class_key: string;
+  confidence: number;
+  yaw: number;
+  pitch: number;
+  width_deg: number | null;
+  height_deg: number | null;
+  geometry_shape: {
+    id: string;
+    name: string;
+    slug: string;
+    description: string | null;
+  };
+  heritage_object_id: string | null;
+  heritage_object_name: string | null;
+  semantics: string | null;
+}
+
 export interface PanoramaNode {
   id: string;
   heritage_site_id: string;
@@ -40,11 +65,15 @@ export interface PanoramaNode {
   initial_yaw: number;
   initial_pitch: number;
   hotspots: PanoramaHotspot[];
+  geometry_hints?: PanoramaGeometryHint[];
 }
 
 export interface StudentProfile {
   id: string;
   name: string;
+  email?: string;
+  respondent_code?: string | null;
+  student_number?: string;
   school?: string;
   grade?: string;
 }
@@ -90,6 +119,9 @@ export interface MlDetection {
 
 export interface MlPredictionResult {
   detections: MlDetection[];
+  model_version?: string;
+  inference_ms?: number;
+  total_latency_ms?: number;
 }
 
 export interface GeometryApproximation {
@@ -143,6 +175,8 @@ export interface AssessmentItem {
   id: string;
   prompt: string;
   options: QuizOption[];
+  /** Jawaban yang sudah tersimpan di backend, untuk melanjutkan draft setelah refresh. */
+  selected_option_id?: string | null;
 }
 
 export interface AssessmentAttempt {
@@ -160,6 +194,7 @@ export interface SessionResult {
   panoramas_visited: number;
   objects_learned: number;
   activities_completed: number;
+  micro_quizzes_completed: number;
 }
 
 export interface ApiErrorShape {

@@ -22,6 +22,9 @@
 .btn-sm { padding: 10px 18px; font-size: 13px; border-radius: 12px; }
 
 /* Nav right-side login link — same look as LFS .nav-admin */
+.nav-session-actions { display: inline-flex; align-items: center; gap: 8px; }
+button.nav-admin { font-family: inherit; cursor: pointer; }
+button.nav-admin:disabled { opacity: .6; cursor: wait; }
 .nav-admin.is-primary { background: var(--green-soft); border-color: #A7F3D0; color: var(--green-dark); }
 .nav-admin.is-primary:hover { border-color: var(--green); background: var(--green-soft); color: var(--green-dark); }
 
@@ -289,6 +292,12 @@
   padding: 12px 14px; border-radius: var(--r-sm);
 }
 .nav-mobile a:hover, .nav-mobile a:focus-visible { background: var(--green-soft); color: var(--green-dark); }
+.nav-mobile-logout {
+  font-family: inherit; font-size: 15px; font-weight: 800; color: var(--text-2);
+  text-align: left; padding: 12px 14px; border: 0; border-radius: var(--r-sm);
+  background: transparent; cursor: pointer;
+}
+.nav-mobile-logout:hover { background: var(--sky-soft); color: var(--sky-dark); }
 
 @media (max-width: 768px) {
   .nav-menu-btn { display: inline-flex; }
@@ -301,6 +310,7 @@
 @media (max-width: 540px) {
   .nav { padding: 0 16px; }
   .nav-admin { padding: 8px 12px; }
+  .nav-session-actions .nav-admin.is-primary { display: none; }
   .hero { padding-top: 100px; gap: 24px; min-height: auto; }
   .hero-btns { width: 100%; }
   .hero-btns .btn { flex: 1 1 100%; }
@@ -326,8 +336,44 @@
   .detail-meta .hero-stat { flex: 1; }
 }
 
+/* ── Notifikasi deteksi geometri otomatis sesuai arah POV ── */
+.vr-hint-toast {
+  position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 120;
+  display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px);
+  padding: 10px 14px; border-radius: 14px;
+  background: rgba(15, 23, 42, 0.92); color: #F8FAFC;
+  border: 1.5px solid rgba(16, 185, 129, 0.7);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.35);
+  pointer-events: auto;
+}
+.vr-hint-toast-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vr-hint-toast-badge {
+  font-size: 10px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
+  color: #34D399;
+}
+.vr-hint-toast-title { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vr-hint-toast-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.vr-hint-toast-btn {
+  border: none; border-radius: 9px; padding: 7px 12px; cursor: pointer;
+  background: #10B981; color: #FFFFFF; font-family: inherit; font-size: 12px; font-weight: 800;
+}
+.vr-hint-toast-btn:hover { background: #0EAF7A; }
+.vr-hint-toast-close {
+  width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2);
+  background: transparent; color: #CBD5E1; font-size: 16px; line-height: 1; cursor: pointer;
+}
+.vr-hint-toast-close:hover { background: rgba(255,255,255,0.12); color: #FFFFFF; }
+
 /* ── Tombol hotspot HTML (keyboard / non-VR, PRD #49) di #tour-panel ── */
 #tour-panel { pointer-events: auto; }
+.tour-selectors { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.tour-select {
+  width: 100%; padding: 6px 10px; border-radius: 8px;
+  border: 1.5px solid #CBD5E1; background: #FFFFFF; color: #0F172A;
+  font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.tour-select:focus-visible { outline: 3px solid #10B981; outline-offset: 2px; }
 .tour-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .tour-nav-btn {
   display: inline-flex; align-items: center; gap: 6px;
