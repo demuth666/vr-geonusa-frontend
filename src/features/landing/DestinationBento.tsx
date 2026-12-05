@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import CoverImage from '@/components/CoverImage';
 import type { HeritageSite } from '@/types/api';
 import { ClockIcon, GlobeIcon, MapPinIcon, PlayIcon } from '@/components/icons';
 
@@ -19,7 +20,7 @@ export default function DestinationBento({ sites }: { sites: HeritageSite[] }) {
           className="bento-card bento-primary"
           aria-label={`Masuk tur 360 ${primary.name}`}
         >
-          <img className="bento-img" src={primary.cover_image_url} alt={primary.name} />
+          <CoverImage className="bento-img" src={primary.cover_image_url} slug={primary.slug} alt={primary.name} />
           <div className="bento-overlay" aria-hidden="true" />
           <div className="bento-body">
             <div className="bento-status status-live">
@@ -43,7 +44,7 @@ export default function DestinationBento({ sites }: { sites: HeritageSite[] }) {
 
       {others.map((site) => (
         <div key={site.id} className={`bento-card bento-soon${others.length === 1 ? ' bento-tall' : ''}`} aria-label={`${site.name} — segera hadir`}>
-          <img className="bento-img" src={site.cover_image_url} alt={site.name} />
+          <CoverImage className="bento-img" src={site.cover_image_url} slug={site.slug} alt={site.name} />
           <div className="bento-overlay" aria-hidden="true" />
           <div className="bento-tile-body">
             <div className="bento-status status-soon">

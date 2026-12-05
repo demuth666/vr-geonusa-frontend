@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
+import CoverImage from '@/components/CoverImage';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Spinner from '@/components/Spinner';
@@ -91,7 +92,7 @@ export default function BorobudurDetailPage() {
             </div>
 
             <div className="detail-photo">
-              <img src={site.cover_image_url} alt={site.name} />
+              <CoverImage src={site.cover_image_url} slug={site.slug} alt={site.name} />
               <div className="hero-card-photo-overlay" />
             </div>
           </div>

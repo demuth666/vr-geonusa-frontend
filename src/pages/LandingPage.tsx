@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import CoverImage from '@/components/CoverImage';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Spinner from '@/components/Spinner';
@@ -112,7 +113,7 @@ export default function LandingPage() {
         <div className="hero-right" aria-hidden="true">
           <div className="hero-card">
             <div className="hero-card-photo">
-              <img src={primary?.cover_image_url ?? '/assets/images/borobudur.jpg'} alt="Candi Borobudur" />
+              <CoverImage src={primary?.cover_image_url} slug={primary?.slug} alt={primary?.name ?? 'Candi Borobudur'} />
               <div className="hero-card-photo-overlay" />
               <div className="hero-card-caption">
                 <strong>{primary?.name ?? 'Candi Borobudur'}</strong>
