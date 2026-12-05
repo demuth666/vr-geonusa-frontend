@@ -12,6 +12,7 @@ import TeamPage from '@/pages/TeamPage';
 import BorobudurIntroPage from '@/pages/BorobudurIntroPage';
 import PretestPage from '@/pages/PretestPage';
 import PosttestPage from '@/pages/PosttestPage';
+import ActivityPage from '@/pages/ActivityPage';
 import SelfEfficacyPage from '@/pages/SelfEfficacyPage';
 import ResultPage from '@/pages/ResultPage';
 import NotFoundPage from '@/pages/NotFoundPage';
@@ -26,7 +27,7 @@ const ExplorePage = lazy(() => import('@/pages/ExplorePage'));
  * Struktur route mengikuti PRD #12-#19:
  * - Publik: landing, daftar destinasi, detail Borobudur, login.
  * - Protected (/app/...): intro + seluruh siklus session (pretest ->
- *   exploration -> posttest -> self-efficacy -> result), dijaga
+ *   exploration -> aktivitas 1-3 -> posttest -> self-efficacy -> result), dijaga
  *   ProtectedRoute (auth) dan SessionPhaseGuard per-halaman (phase).
  */
 export const routes: RouteObject[] = [
@@ -53,6 +54,7 @@ export const routes: RouteObject[] = [
               </Suspense>
             ),
           },
+          { path: 'borobudur/session/:sessionId/aktivitas/:step', element: <ActivityPage /> },
           { path: 'borobudur/session/:sessionId/posttest', element: <PosttestPage /> },
           { path: 'borobudur/session/:sessionId/self-efficacy', element: <SelfEfficacyPage /> },
           { path: 'borobudur/session/:sessionId/result', element: <ResultPage /> },

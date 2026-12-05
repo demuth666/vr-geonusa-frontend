@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Aktivitas interaktif pembelajaran geometri ruang VR-GeoNusa"><title>Penemuan dan Penerapan Sifat Bangun — VR-GeoNusa</title><link rel="stylesheet" href="./aktivitas.css"></head><body>
+
+<main><header class="act-head"><div class="act-kicker">Aktivitas 1 · Amati — Temukan — Terapkan</div><h1>Menemukan sifat kubus, balok, limas, dan prisma</h1><p>Putar model 3D, analisis sisi–rusuk–titik sudut, kemudian gunakan hasil pengamatan untuk memecahkan masalah sederhana.</p></header>
+
+<div class="callout"><strong>Tujuan pembelajaran.</strong> Siswa dapat mengidentifikasi karakteristik kubus, balok, limas segiempat, dan prisma segitiga melalui perubahan sudut pandang; menemukan jumlah sisi, rusuk, dan titik sudut; serta menerapkan sifat bangun pada situasi sederhana.</div>
+<div class="grid2">
+<section class="card"><h2>1. Pilih dan eksplorasi bangun</h2><div class="shape-tabs" role="group" aria-label="Pilihan bangun"><button data-shape="kubus" class="selected">Kubus</button><button data-shape="balok">Balok</button><button data-shape="limas">Limas segiempat</button><button data-shape="prisma">Prisma segitiga</button></div>
+<div class="viewer-shell"><span class="viewer-label">Model ideal matematika · dapat diputar</span><canvas id="view" aria-label="Visualisasi bangun ruang. Geser untuk memutar model." role="img"></canvas><span class="viewer-hint">Geser untuk memutar</span></div>
+<div class="views" role="group" aria-label="Sudut pandang"><button data-view="bebas">Isometrik</button><button data-view="depan">Depan</button><button data-view="atas">Atas</button><button data-view="samping">Samping</button></div>
+<label class="row spaced sm"><input type="checkbox" id="vertexPoints"> Tandai titik sudut model</label><div class="hr"></div><h3>Catatan pengamatan</h3><p id="exploreText" class="muted"></p><p class="mini-note">Tip: sebelum menjawab, bandingkan model dari minimal dua sudut pandang. Dua bidang dapat tersembunyi ketika model dilihat dari depan.</p></section>
+<section class="card"><h2>2. Temukan struktur bangun</h2><p class="muted sm">Isi hasil pengamatanmu. Hitung seluruh bagian, termasuk yang tersembunyi di belakang model.</p>
+<div class="number-grid"><div class="field"><label for="faces">Jumlah sisi</label><input id="faces" type="number" min="1" max="30" placeholder="?" inputmode="numeric"></div><div class="field"><label for="edges">Jumlah rusuk</label><input id="edges" type="number" min="1" max="40" placeholder="?" inputmode="numeric"></div><div class="field"><label for="vertices">Titik sudut</label><input id="vertices" type="number" min="1" max="30" placeholder="?" inputmode="numeric"></div></div>
+<div class="button-row"><button id="checkParts" class="primary">Periksa penemuan</button><button id="hintParts" class="secondary">Petunjuk</button></div><div id="partFeedback" class="notice" role="status" aria-live="polite">Perhatikan bangun dari berbagai sudut sebelum menghitung.</div>
+<div class="hr"></div><h2>3. Terapkan pengetahuan spasial</h2><div class="question"><h3 id="appTitle">Tantangan</h3><p id="appQuestion"></p><div id="options" role="radiogroup" aria-label="Jawaban penerapan"></div><button id="checkApp" class="primary spaced">Periksa penerapan</button><div id="appFeedback" class="notice" role="status" aria-live="polite">Pilih jawaban berdasarkan model yang sedang diamati.</div></div>
+<h3>Rekap penguasaan konsep</h3><div class="progressinfo"><span class="sm muted">Penemuan dan penerapan pada 4 bangun</span><span class="score" id="score">0 / 8</span></div><div class="progress" aria-label="Kemajuan aktivitas"><div id="progressBar" class="progress-fill"></div></div><div class="button-row spaced"><button id="download" class="secondary">Unduh catatan hasil (.json)</button></div></section></div>
+<div class="card spaced"><h3>Refleksi</h3><p class="muted sm">Apa yang berubah ketika sebuah bangun diputar: bentuk geometri, ukuran, atau hanya tampilan yang terlihat? Jelaskan alasanmu kepada guru atau teman belajar.</p><div class="field"><label for="reflection">Penjelasanku</label><textarea id="reflection" rows="3" placeholder="Tuliskan hasil pengamatan dan alasanmu..."></textarea></div><p class="mini-note">Refleksi disimpan dalam berkas hasil yang kamu unduh. Jawaban terbuka memerlukan penilaian guru.</p></div>
+<div class="footerline">VR-GeoNusa · Prototipe aktivitas penelitian tahun pertama. Gunakan materi ini setelah/bersamaan dengan eksplorasi situs budaya di portal; model pada latihan merupakan bangun matematika ideal.</div>
+</main>
+
+<script>
+'use strict';
+const Geonusa = (() => {
+  const fmt=(v,d=2)=>Number(v).toLocaleString('id-ID',{maximumFractionDigits:d});
+  const num=s=>Number(String(s).trim().replace(',', '.'));
+  const close=(a,b,tol=.08)=>Number.isFinite(a)&&Math.abs(a-b)<=tol;
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+  function feedback(id,msg,ok){const e=$(id);e.textContent=msg;e.className='notice '+(ok===true?'good':ok===false?'bad':'');}
+  function download(name, data){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1200);}
+  function cuboid(x,y,z, color='#6EE7B7'){
+    const v=[[-x/2,-y/2,-z/2],[x/2,-y/2,-z/2],[x/2,y/2,-z/2],[-x/2,y/2,-z/2],[-x/2,-y/2,z/2],[x/2,-y/2,z/2],[x/2,y/2,z/2],[-x/2,y/2,z/2]];
+    const f=[[0,1,2,3],[4,5,6,7],[0,4,7,3],[1,5,6,2],[0,1,5,4],[3,2,6,7]];
+    return {v,f,color};
+  }
+  function prism(a,b,L,color='#7DD3FC'){
+    return {v:[[-a/2,-b/2,-L/2],[a/2,-b/2,-L/2],[-a/2,b/2,-L/2],[-a/2,-b/2,L/2],[a/2,-b/2,L/2],[-a/2,b/2,L/2]],f:[[0,2,1],[3,4,5],[0,1,4,3],[1,2,5,4],[2,0,3,5]],color};
+  }
+  function pyramid(s,h,color='#FCD34D'){
+    return {v:[[-s/2,-h/2,-s/2],[s/2,-h/2,-s/2],[s/2,-h/2,s/2],[-s/2,-h/2,s/2],[0,h/2,0]],f:[[0,3,2,1],[0,1,4],[1,2,4],[2,3,4],[3,0,4]],color};
+  }
+  function move(mesh,x,y,z){return {...mesh,v:mesh.v.map(p=>[p[0]+x,p[1]+y,p[2]+z])};}
+  function createViewer(id,initial){
+    const canvas=$(id),ctx=canvas.getContext('2d');
+    let meshes=Array.isArray(initial)?initial:[initial], yaw=-.55, pitch=.38, dragging=false,startX=0,startY=0, showPoints=false;
+    function project(){
+      const rect=canvas.getBoundingClientRect(); if(!rect.width||!rect.height)return;
+      const dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);const w=rect.width,h=rect.height;ctx.clearRect(0,0,w,h);
+      const all=meshes.flatMap(m=>m.v);if(!all.length)return;
+      const bounds=[0,1,2].map(i=>[Math.min(...all.map(p=>p[i])),Math.max(...all.map(p=>p[i]))]);
+      const center=bounds.map(b=>(b[0]+b[1])/2), size=Math.max(...bounds.map(b=>b[1]-b[0]),1);
+      const rY=Math.cos(yaw),sY=Math.sin(yaw),rX=Math.cos(pitch),sX=Math.sin(pitch);
+      function rot(p){const x=p[0]-center[0],y=p[1]-center[1],z=p[2]-center[2];const xx=x*rY+z*sY,zz=-x*sY+z*rY;return [xx,y*rX-zz*sX,y*sX+zz*rX];}
+      const unit=.53*Math.min(w,h)/size, camera=3.6*size;
+      const map=p=>{const f=camera/(camera-p[2]);return [w/2+p[0]*unit*f,h/2-p[1]*unit*f]};
+      const polys=[];
+      meshes.forEach(m=>{const rv=m.v.map(rot);m.f.forEach((face,i)=>{
+        polys.push({pts:face.map(j=>map(rv[j])),dep:face.reduce((s,j)=>s+rv[j][2],0)/face.length,col:m.color,fi:i});
+      });});
+      polys.sort((a,b)=>a.dep-b.dep).forEach(p=>{
+        ctx.beginPath();p.pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();
+        const rgb=p.col.match(/[a-f0-9]{2}/gi).map(h=>parseInt(h,16));const brightness=.77+(p.fi%5)*.07;
+        ctx.fillStyle=`rgb(${rgb.map(c=>Math.min(255,Math.round(c*brightness))).join(',')})`;ctx.fill();
+        ctx.strokeStyle='#334155';ctx.lineWidth=1.45;ctx.stroke();
+      });
+      if(showPoints){meshes.forEach(m=>m.v.map(rot).forEach(p=>{const q=map(p);ctx.beginPath();ctx.arc(q[0],q[1],3.4,0,Math.PI*2);ctx.fillStyle='#0F172A';ctx.fill();}));}
+    }
+    let raf=0;function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(project);}
+    canvas.addEventListener('pointerdown',e=>{dragging=true;startX=e.clientX;startY=e.clientY;canvas.setPointerCapture(e.pointerId)});
+    canvas.addEventListener('pointermove',e=>{if(!dragging)return;yaw+=(e.clientX-startX)*.012;pitch=Math.max(-1.51,Math.min(1.51,pitch+(e.clientY-startY)*.012));startX=e.clientX;startY=e.clientY;draw()});
+    canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('pointercancel',()=>dragging=false);
+    new ResizeObserver(draw).observe(canvas);draw();
+    return {draw,setMeshes(next){meshes=Array.isArray(next)?next:[next];draw()},view(type){if(type==='atas'){yaw=0;pitch=1.5;}else if(type==='depan'){yaw=0;pitch=0;}else if(type==='samping'){yaw=1.57;pitch=0;}else{yaw=-.55;pitch=.38;}draw()},points(v){showPoints=v;draw()}};
+  }
+  return {fmt,num,close,$,esc,feedback,download,cuboid,prism,pyramid,move,createViewer};
+})();
+
+</script><script>
+const G=Geonusa,$=G.$;
+const shapeInfo={
+ kubus:{name:'Kubus',model:()=>G.cuboid(5,5,5,'#6EE7B7'),f:6,e:12,v:8,observation:'Amati ketiga arah panjang–lebar–tinggi. Apakah semua sisi berupa persegi yang sama besar? Adakah rusuk yang panjangnya berbeda?',q:'Sebuah kubus diputar sehingga hanya tiga sisi tampak. Berapa jumlah sisi kubus seluruhnya?',answers:['3 sisi','4 sisi','6 sisi'],correct:2,reason:'Jumlah sisi tidak berubah akibat rotasi. Kubus tetap mempunyai 6 sisi persegi.'},
+ balok:{name:'Balok',model:()=>G.cuboid(7,4,3,'#7DD3FC'),f:6,e:12,v:8,observation:'Bandingkan tiga ukuran model. Identifikasi pasangan sisi berhadapan yang kongruen dan sejajar, lalu jelaskan mengapa balok berbeda dari kubus.',q:'Sebuah balok berukuran panjang 8 cm, lebar 4 cm, tinggi 3 cm. Sebelum diputar, bangun apa yang terlihat dari atas?',answers:['Persegi panjang 8 × 4 cm','Persegi panjang 8 × 3 cm','Persegi panjang 4 × 3 cm'],correct:0,reason:'Tampak atas memperlihatkan panjang dan lebar, sedangkan tinggi tidak terlihat.'},
+ prisma:{name:'Prisma segitiga',model:()=>G.prism(5,4,7,'#6EE7B7'),f:5,e:9,v:6,observation:'Cari dua bidang segitiga yang sejajar dan kongruen pada ujung-ujung prisma. Identifikasi tiga sisi tegaknya.',q:'Pada prisma segitiga yang ujung-ujungnya berupa segitiga kongruen, dari arah mana bentuk segitiga paling jelas terlihat?',answers:['Tegak lurus menghadap salah satu bidang segitiga','Tegak lurus menghadap salah satu bidang persegi panjang','Semua arah menghasilkan segitiga yang sama'],correct:0,reason:'Bila arah pandang tegak lurus terhadap bidang alas segitiga, bentuk segitiga tersebut tampak tanpa pemendekan perspektif.'},
+ limas:{name:'Limas segiempat',model:()=>G.pyramid(6,6,'#FCD34D'),f:5,e:8,v:5,observation:'Cari satu alas segiempat dan empat sisi segitiga yang bertemu pada satu titik puncak. Bandingkan dengan prisma yang memiliki dua bidang alas kongruen.',q:'Sebuah limas beralas persegi dilihat tepat dari atas. Bentuk batas luar proyeksinya adalah...',answers:['Lingkaran','Persegi','Segitiga'],correct:1,reason:'Dari atas, batas luar limas segiempat beralas persegi merupakan persegi.'}
+};
+let current='kubus',attempts={},results={};
+const viewer=G.createViewer('view',shapeInfo.kubus.model());
+function refresh(){const d=shapeInfo[current];viewer.setMeshes(d.model());$('exploreText').textContent=d.observation;$('appTitle').textContent='Tantangan: '+d.name;$('appQuestion').textContent=d.q;
+ $('options').innerHTML=d.answers.map((a,i)=>`<label class="choice"><input type="radio" name="application" value="${i}">${G.esc(a)}</label>`).join('');
+ ['faces','edges','vertices'].forEach(id=>$(id).value='');G.feedback('partFeedback','Hitung semua sisi, rusuk, dan titik sudut.',null);G.feedback('appFeedback','Pilih jawaban yang tepat, kemudian periksa.',null);document.querySelectorAll('[data-shape]').forEach(b=>b.classList.toggle('selected',b.dataset.shape===current));$('vertexPoints').checked=false;viewer.points(false);}
+function mark(part){results[current]??={};results[current][part]=true;const n=Object.values(results).reduce((s,v)=>s+(v.parts?1:0)+(v.application?1:0),0);$('score').textContent=n+' / 8';$('progressBar').style.width=(n/8*100)+'%';}
+document.querySelectorAll('[data-shape]').forEach(b=>b.addEventListener('click',()=>{current=b.dataset.shape;refresh()}));
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>viewer.view(b.dataset.view)));
+$('vertexPoints').addEventListener('change',e=>viewer.points(e.target.checked));
+$('hintParts').addEventListener('click',()=>{G.feedback('partFeedback','Petunjuk: hitung bidang datar terlebih dahulu, lalu semua pertemuan dua sisi sebagai rusuk. Pada bangun ruang cembung, berlaku titik sudut − rusuk + sisi = 2.',null)});
+$('checkParts').addEventListener('click',()=>{const d=shapeInfo[current],vals=['faces','edges','vertices'].map(id=>G.num($(id).value));attempts[current]??={parts:0,app:0};attempts[current].parts++;
+ const okay=vals.every((v,i)=>Number.isInteger(v)&&v===[d.f,d.e,d.v][i]);if(okay){mark('parts');G.feedback('partFeedback',`Tepat. ${d.name}: ${d.f} sisi, ${d.e} rusuk, ${d.v} titik sudut; uji Euler: ${d.v} − ${d.e} + ${d.f} = 2.`,true)}else G.feedback('partFeedback','Masih ada yang belum tepat. Putar model ke tampak lain; ingat bagian yang tidak terlihat tetap dihitung.',false);
+});
+$('checkApp').addEventListener('click',()=>{const choice=document.querySelector('input[name="application"]:checked');if(!choice){G.feedback('appFeedback','Pilih salah satu jawaban terlebih dahulu.',false);return;}const d=shapeInfo[current];attempts[current]??={parts:0,app:0};attempts[current].app++;if(+choice.value===d.correct){mark('application');G.feedback('appFeedback','Benar. '+d.reason,true)}else G.feedback('appFeedback','Belum tepat. Ubah sudut pandang model dan hubungkan dengan informasi pada soal.',false)});
+$('download').addEventListener('click',()=>G.download('geonusa-aktivitas-1-hasil.json',{modul:'Aktivitas 1 — Penemuan dan penerapan sifat bangun',tanggal:new Date().toISOString(),hasil:results,upaya:attempts,refleksi:$('reflection').value,catatan:'Hasil aktivitas mandiri, bukan pengukuran terstandar kecerdasan spasial.'}));
+refresh();
+
+</script></body></html>

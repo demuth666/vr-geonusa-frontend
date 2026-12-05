@@ -201,6 +201,28 @@ describe('PRD #55 critical frontend tests', () => {
     );
   });
 
+  it('finishing exploration opens the 3 spatial activities, then posttest', async () => {
+    const user = userEvent.setup();
+    const s = authedSession('exploration');
+    setCurrentPanoramaNode(s.id, 'node-1');
+    setCurrentPanoramaNode(s.id, 'node-2');
+    markMaterialViewed(s.id, MOCK_HERITAGE_OBJECT_ID);
+    setMicroQuizCompleted(s.id);
+    const { location } = renderApp(`${base(s.id)}/explore`);
+    await screen.findByTestId('panorama');
+    const btn = screen.getByRole('button', { name: 'Selesaikan eksplorasi' }) as HTMLButtonElement;
+    await waitFor(() => expect(btn.disabled).toBe(false));
+    await user.click(btn);
+    await user.click(await screen.findByRole('button', { name: 'Selesai' }));
+    await waitFor(() => expect(location.pathname).toBe(`${base(s.id)}/aktivitas/1`));
+    expect(screen.getByTitle(/Aktivitas 1/).getAttribute('src')).toBe('/aktivitas/aktivitas-1.html');
+
+    await user.click(screen.getByRole('link', { name: 'Lanjut ke Aktivitas 2 →' }));
+    await user.click(await screen.findByRole('link', { name: 'Lanjut ke Aktivitas 3 →' }));
+    await user.click(await screen.findByRole('button', { name: 'Lanjut ke Posttest →' }));
+    await waitFor(() => expect(location.pathname).toBe(`${base(s.id)}/posttest`));
+  });
+
   it('11. posttest does not reveal correctness', async () => {
     const user = userEvent.setup();
     const s = authedSession('posttest');

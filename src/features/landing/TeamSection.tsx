@@ -95,11 +95,7 @@ export default function TeamSection({ headingLevel = 'h2' }: { headingLevel?: 'h
                   <div className="tc-inst">{m.institution}</div>
                   {m.bio && <div className="tc-bio">{m.bio}</div>}
                   {tags.length > 0 && (
-                    <div className="tc-tags">
-                      {tags.map((t) => (
-                        <span key={t} className="tc-tag">{t}</span>
-                      ))}
-                    </div>
+                    <div className="tc-tags">{tags.join(' · ')}</div>
                   )}
                   {links.length > 0 && (
                     <div className="tc-links">
@@ -133,11 +129,7 @@ export default function TeamSection({ headingLevel = 'h2' }: { headingLevel?: 'h
                   {m.department && <div className="ts-dept">{m.department}</div>}
                   <div className="ts-inst">{m.institution}</div>
                   {tags.length > 0 && (
-                    <div className="ts-tags">
-                      {tags.map((t) => (
-                        <span key={t} className="ts-tag">{t}</span>
-                      ))}
-                    </div>
+                    <div className="ts-tags">{tags.join(' · ')}</div>
                   )}
                 </div>
               </article>

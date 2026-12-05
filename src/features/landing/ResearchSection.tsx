@@ -36,8 +36,8 @@ export default function ResearchSection() {
           <div className="step-ico step-ico-4" aria-hidden="true">
             <StarIcon />
           </div>
-          <div className="step-title">Eksplorasi & Kuis</div>
-          <div className="step-desc">Jelajahi candi, kenali bentuknya, lalu uji pemahaman lewat kuis singkat.</div>
+          <div className="step-title">Eksplorasi & Aktivitas</div>
+          <div className="step-desc">Jelajahi candi dan kenali bentuknya, lalu kerjakan 3 aktivitas: eksplorasi bangun, temukan rumus, dan tantangan candi.</div>
         </div>
         <div className="step-card">
           <div className="step-num" aria-hidden="true">3</div>

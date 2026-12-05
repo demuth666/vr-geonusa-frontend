@@ -15,7 +15,6 @@ import { useReveal } from '@/hooks/useReveal';
 import {
   BookIcon,
   FlagIcon,
-  GlobeThinIcon,
   HomeIcon,
   LayersIcon,
   MapPinIcon,
@@ -115,11 +114,6 @@ export default function LandingPage() {
             <div className="hero-card-photo">
               <img src={primary?.cover_image_url ?? '/assets/images/borobudur.jpg'} alt="Candi Borobudur" />
               <div className="hero-card-photo-overlay" />
-              <div className="hero-card-photo-badge">
-                <span className="badge-live-dot" />
-                <GlobeThinIcon />
-                Tur 360 Aktif
-              </div>
               <div className="hero-card-caption">
                 <strong>{primary?.name ?? 'Candi Borobudur'}</strong>
                 <span>Magelang, Jawa Tengah · Abad ke-8 M</span>
