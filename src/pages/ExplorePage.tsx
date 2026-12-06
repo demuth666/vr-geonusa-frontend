@@ -36,6 +36,8 @@ import type { LearningSession, MlDetection, PanoramaGeometryHint } from '@/types
 const CONTROLS_HINT_KEY = 'vr_controls_hint_seen';
 const NODE_HINT_DELAY_MS = 3000;
 const HINT_DWELL_MS = 200;
+// Sementara dinonaktifkan; ubah ke true untuk menampilkan tombol Identifikasi kembali.
+const IDENTIFY_BUTTON_ENABLED = false;
 
 function readControlsHintVisible(): boolean {
   try {
@@ -458,7 +460,7 @@ function ExploreContent({ session }: { session: LearningSession }) {
       {selectedHint && (
         <GeometryShapeOverlay hint={selectedHint} onClose={() => setSelectedHint(null)} />
       )}
-      {overlay === 'none' && !selectedHint && (
+      {IDENTIFY_BUTTON_ENABLED && overlay === 'none' && !selectedHint && (
         <IdentifyButton onClick={handleIdentify} pending={predict.isPending} />
       )}
       {overlay === 'identifying' && <IdentifyingOverlay />}

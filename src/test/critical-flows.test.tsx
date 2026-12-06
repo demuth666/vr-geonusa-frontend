@@ -24,7 +24,11 @@ import type { SessionPhase } from '@/types/api';
 
 vi.mock('@/api/mock/learning-session', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api/mock/learning-session')>();
-  return { ...actual, predictGeometry: vi.fn(actual.predictGeometry) };
+  return {
+    ...actual,
+    predictGeometry: vi.fn(actual.predictGeometry),
+    recordPanoramaVisit: vi.fn(actual.recordPanoramaVisit),
+  };
 });
 vi.mock('@/api/mock/quiz', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api/mock/quiz')>();
@@ -117,7 +121,17 @@ describe('PRD #55 critical frontend tests', () => {
     expect(hotspotPosition(0, 0)).toBe('0.00 0.00 -4.50');
   });
 
-  it('7. ML no-detection state is handled', async () => {
+  it('identify button is hidden while disabled', async () => {
+    const s = authedSession('exploration');
+    renderApp(`${base(s.id)}/explore`);
+    await screen.findByTestId('panorama');
+    expect(
+      screen.queryByRole('button', { name: 'Identifikasi objek pada pandangan saat ini' })
+    ).toBeNull();
+  });
+
+  // Dinonaktifkan sementara selama IDENTIFY_BUTTON_ENABLED = false di ExplorePage.
+  it.skip('7. ML no-detection state is handled', async () => {
     const user = userEvent.setup();
     const s = authedSession('exploration');
     renderApp(`${base(s.id)}/explore`);
@@ -127,7 +141,7 @@ describe('PRD #55 critical frontend tests', () => {
     expect(screen.getByTestId('panorama')).toBeTruthy();
   });
 
-  it('7b. ML prediction result shows label + confidence before material', async () => {
+  it.skip('7b. ML prediction result shows label + confidence before material', async () => {
     const user = userEvent.setup();
     const s = authedSession('exploration');
     setCurrentPanoramaNode(s.id, 'node-2');
@@ -144,7 +158,7 @@ describe('PRD #55 critical frontend tests', () => {
     expect(await screen.findByText(MOCK_MICRO_QUIZ.title)).toBeTruthy();
   });
 
-  it('8. ML unavailable state does not crash exploration', async () => {
+  it.skip('8. ML unavailable state does not crash exploration', async () => {
     vi.mocked(mockSessionApi.predictGeometry).mockRejectedValueOnce(
       new ApiError(503, 'ml_unavailable', 'ML service temporarily unavailable')
     );
@@ -255,14 +269,15 @@ describe('PRD #55 critical frontend tests', () => {
   });
 
   it('401 in the middle of a session redirects to login (PRD #43)', async () => {
-    vi.mocked(mockSessionApi.predictGeometry).mockRejectedValueOnce(
+    vi.mocked(mockSessionApi.recordPanoramaVisit).mockRejectedValueOnce(
       new ApiError(401, 'not_authenticated', 'Not authenticated')
     );
     const user = userEvent.setup();
     const s = authedSession('exploration');
+    setCurrentPanoramaNode(s.id, 'node-1');
     const { location } = renderApp(`${base(s.id)}/explore`);
     await screen.findByTestId('panorama');
-    await user.click(screen.getByRole('button', { name: 'Identifikasi objek pada pandangan saat ini' }));
+    await user.click(screen.getByRole('button', { name: 'Maju' }));
     await waitFor(() => expect(location.pathname).toBe('/login'));
     expect(getSessionWriteToken()).toBeNull();
   });
