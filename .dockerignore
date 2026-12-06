@@ -1,0 +1,16 @@
+.git
+.github
+node_modules
+dist
+dist-ssr
+.tsbuild
+coverage
+.env
+.env.*
+!.env.example
+docs
+contracts
+*.md
+*.sh
+docker-compose*.yml
+.DS_Store

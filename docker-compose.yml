@@ -1,0 +1,19 @@
+services:
+  frontend:
+    image: ${REGISTRY:-ghcr.io}/${IMAGE_OWNER:-demuth666}/vr-geonusa-frontend:${TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:${FRONTEND_HOST_PORT:-8080}:8080"
+    volumes:
+      - frontend_nginx_cache:/var/cache/nginx
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  frontend_nginx_cache:
