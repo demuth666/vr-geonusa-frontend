@@ -450,7 +450,6 @@ button.nav-admin:disabled { opacity: .6; cursor: wait; }
 .act-step.is-done .act-step-num { background: var(--green-soft); color: var(--green-dark); }
 .act-step.is-active { border-color: var(--green); background: var(--green-soft); color: var(--green-dark); box-shadow: 0 3px 0 var(--green-dark); }
 .act-step.is-active .act-step-num { background: var(--green); color: #fff; }
-.act-frame { display: block; width: 100%; border: 0; background: transparent; }
 .act-nav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; padding-top: 20px; border-top: 2px solid var(--card-border); }
 @media (max-width: 640px) {
   .act-wrap { padding-top: 24px; }

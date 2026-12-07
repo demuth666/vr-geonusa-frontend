@@ -229,10 +229,12 @@ describe('PRD #55 critical frontend tests', () => {
     await user.click(btn);
     await user.click(await screen.findByRole('button', { name: 'Selesai' }));
     await waitFor(() => expect(location.pathname).toBe(`${base(s.id)}/aktivitas/1`));
-    expect(screen.getByTitle(/Aktivitas 1/).getAttribute('src')).toBe('/aktivitas/aktivitas-1.html');
+    expect(await screen.findByRole('heading', { name: 'Menemukan sifat kubus, balok, limas, dan prisma' })).toBeTruthy();
 
     await user.click(screen.getByRole('link', { name: 'Lanjut ke Aktivitas 2 →' }));
+    expect(await screen.findByRole('heading', { name: 'Menemukan rumus volume dan luas permukaan' })).toBeTruthy();
     await user.click(await screen.findByRole('link', { name: 'Lanjut ke Aktivitas 3 →' }));
+    expect(await screen.findByRole('heading', { name: /Tantangan geometri terinspirasi Borobudur/ })).toBeTruthy();
     await user.click(await screen.findByRole('button', { name: 'Lanjut ke Posttest →' }));
     await waitFor(() => expect(location.pathname).toBe(`${base(s.id)}/posttest`));
   });
