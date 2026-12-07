@@ -12,6 +12,8 @@ export function sessionPhaseToPath(sessionId: string, phase: SessionPhase): stri
       return `${base}/pretest`;
     case 'exploration':
       return `${base}/explore`;
+    case 'activities':
+      return `${base}/aktivitas/1`;
     case 'posttest':
       return `${base}/posttest`;
     case 'self_efficacy':

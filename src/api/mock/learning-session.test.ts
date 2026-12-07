@@ -1,26 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { createSession, getSessionProgress, markMaterialAsViewed, completeExploration } from './learning-session';
+import {
+  completeActivities,
+  completeExploration,
+  createSession,
+  getLearningActivities,
+  getSessionProgress,
+  markMaterialAsViewed,
+  recordPanoramaVisit,
+  saveLearningActivity,
+} from './learning-session';
 import { submitQuizAttempt, startQuizAttempt, answerQuizQuestion } from './quiz';
 import { startAssessmentAttempt, submitAssessmentAttempt } from './assessment';
 import { MOCK_HERITAGE_OBJECT_ID, MOCK_MICRO_QUIZ } from './data';
-import { recordPanoramaVisit } from './learning-session';
 
 /**
  * Tes ini memverifikasi logika progress/can_finish di mock layer — supaya
- * kontrak yang dipakai halaman Explore (requirements -> can_finish) teruji
- * tanpa perlu browser/A-Frame sungguhan (PRD "Testing").
+ * progress eksplorasi tetap terukur sementara siswa dapat menyelesaikan
+ * eksplorasi kapan saja selama berada di fase exploration.
  */
 describe('mock learning-session progress flow', () => {
-  it('can_finish is false until all four requirements are met, then true', async () => {
+  it('can_finish is true during exploration regardless of progress percentage', async () => {
     const session = await createSession('site-borobudur');
 
     // Session baru selalu mulai di phase "pretest" (PRD #17) — harus lewat
-    // pretest dulu sebelum masuk "exploration", baru can_finish relevan.
+    // pretest dulu sebelum masuk "exploration", baru can_finish true.
+    let progress = await getSessionProgress(session.id);
+    expect(progress.can_finish).toBe(false);
+
     const pretestAttempt = await startAssessmentAttempt(session.id, 'pretest');
     await submitAssessmentAttempt(pretestAttempt.id);
 
-    let progress = await getSessionProgress(session.id);
-    expect(progress.can_finish).toBe(false);
+    progress = await getSessionProgress(session.id);
+    expect(progress.can_finish).toBe(true);
+    expect(progress.percentage).toBe(0);
     expect(progress.requirements.required_panorama_visited).toBe(false);
 
     await recordPanoramaVisit(session.id, 'node-1');
@@ -28,12 +40,11 @@ describe('mock learning-session progress flow', () => {
 
     progress = await getSessionProgress(session.id);
     expect(progress.requirements.required_panorama_visited).toBe(true);
-    expect(progress.can_finish).toBe(false); // materi & kuis belum
+    expect(progress.can_finish).toBe(true);
 
     await markMaterialAsViewed(session.id, MOCK_HERITAGE_OBJECT_ID);
     progress = await getSessionProgress(session.id);
     expect(progress.requirements.learning_material_viewed).toBe(true);
-    expect(progress.can_finish).toBe(false); // kuis belum
 
     const attempt = await startQuizAttempt(session.id, MOCK_MICRO_QUIZ.id);
     await answerQuizQuestion(attempt.id, 'q1', 'b');
@@ -45,11 +56,52 @@ describe('mock learning-session progress flow', () => {
     expect(progress.percentage).toBe(100);
 
     const newSession = await completeExploration(session.id);
-    expect(newSession.phase).toBe('posttest');
+    expect(newSession.phase).toBe('activities');
   });
 
-  it('rejects completeExploration while requirements are unmet (409)', async () => {
+  it('allows completing exploration at 0% progress during exploration and requires activities 1-3 before posttest (409)', async () => {
     const session = await createSession('site-borobudur');
     await expect(completeExploration(session.id)).rejects.toMatchObject({ status: 409 });
+
+    const pretestAttempt = await startAssessmentAttempt(session.id, 'pretest');
+    await submitAssessmentAttempt(pretestAttempt.id);
+
+    const inActivities = await completeExploration(session.id);
+    expect(inActivities.phase).toBe('activities');
+
+    await expect(completeExploration(session.id)).rejects.toMatchObject({ status: 409 });
+    await expect(completeActivities(session.id)).rejects.toMatchObject({ status: 409 });
+
+    await saveLearningActivity(session.id, {
+      activity_number: 1,
+      completed_indicators: 4,
+      total_indicators: 8,
+      reflection: 'Catatan 1',
+      payload: {},
+    });
+    await saveLearningActivity(session.id, {
+      activity_number: 2,
+      completed_indicators: 6,
+      total_indicators: 12,
+      reflection: null,
+      payload: {},
+    });
+    await expect(completeActivities(session.id)).rejects.toMatchObject({ status: 409 });
+
+    await saveLearningActivity(session.id, {
+      activity_number: 3,
+      completed_indicators: 5,
+      total_indicators: 10,
+      reflection: 'Catatan 3',
+      payload: {},
+    });
+
+    const list = await getLearningActivities(session.id);
+    expect(list.completed_activity_numbers).toEqual([1, 2, 3]);
+    expect(list.all_completed).toBe(true);
+
+    const posttestSession = await completeActivities(session.id);
+    expect(posttestSession.phase).toBe('posttest');
+    await expect(completeActivities(session.id)).rejects.toMatchObject({ status: 409 });
   });
 });

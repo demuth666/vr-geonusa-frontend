@@ -7,27 +7,34 @@ import { renderApp } from './render';
 import {
   createMockSession,
   getMockSession,
-  markMaterialViewed,
   setCurrentPanoramaNode,
-  setMicroQuizCompleted,
   setMockAuthed,
   setSessionPhase,
 } from '@/api/mock/db';
 import * as mockSessionApi from '@/api/mock/learning-session';
+import * as mockAssessmentApi from '@/api/mock/assessment';
 import * as mockQuizApi from '@/api/mock/quiz';
 import { ApiError } from '@/api/error';
-import { getSessionWriteToken } from '@/api/session-token';
+import { getSessionWriteToken, setSessionWriteToken } from '@/api/session-token';
 import { hotspotPosition } from '@/vr/navigation/position';
 import MicroQuizPanel from '@/features/quiz/MicroQuizPanel';
-import { MOCK_HERITAGE_OBJECT_ID, MOCK_MICRO_QUIZ } from '@/api/mock/data';
+import { MOCK_MICRO_QUIZ } from '@/api/mock/data';
 import type { SessionPhase } from '@/types/api';
 
 vi.mock('@/api/mock/learning-session', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api/mock/learning-session')>();
   return {
     ...actual,
+    getActiveSession: vi.fn(actual.getActiveSession),
     predictGeometry: vi.fn(actual.predictGeometry),
     recordPanoramaVisit: vi.fn(actual.recordPanoramaVisit),
+  };
+});
+vi.mock('@/api/mock/assessment', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/api/mock/assessment')>();
+  return {
+    ...actual,
+    startAssessmentAttempt: vi.fn(actual.startAssessmentAttempt),
   };
 });
 vi.mock('@/api/mock/quiz', async (importOriginal) => {
@@ -38,6 +45,7 @@ vi.mock('@/api/mock/quiz', async (importOriginal) => {
 const NEXT_STEP: Record<SessionPhase, string> = {
   pretest: 'pretest',
   exploration: 'explore',
+  activities: 'activities',
   posttest: 'posttest',
   self_efficacy: 'self-efficacy',
   completed: 'result',
@@ -194,47 +202,54 @@ describe('PRD #55 critical frontend tests', () => {
     expect(screen.getByText('Dari server.')).toBeTruthy();
   });
 
-  it('10. finish button follows backend progress', async () => {
+  it('10. finish button is enabled at any exploration progress', async () => {
     const s = authedSession('exploration');
-    const first = renderApp(`${base(s.id)}/explore`);
-    await screen.findByTestId('panorama');
-    const btn = await screen.findByRole('button', { name: 'Selesaikan eksplorasi' });
-    await waitFor(() => expect((btn as HTMLButtonElement).disabled).toBe(true));
-    first.unmount();
-
-    setCurrentPanoramaNode(s.id, 'node-1');
-    setCurrentPanoramaNode(s.id, 'node-2');
-    markMaterialViewed(s.id, MOCK_HERITAGE_OBJECT_ID);
-    setMicroQuizCompleted(s.id);
     renderApp(`${base(s.id)}/explore`);
     await screen.findByTestId('panorama');
-    await waitFor(() =>
-      expect(
-        (screen.getByRole('button', { name: 'Selesaikan eksplorasi' }) as HTMLButtonElement).disabled
-      ).toBe(false)
-    );
+    const btn = (await screen.findByRole('button', {
+      name: 'Selesaikan eksplorasi',
+    })) as HTMLButtonElement;
+    expect(btn.disabled).toBe(false);
   });
 
-  it('finishing exploration opens the 3 spatial activities, then posttest', async () => {
+  it('finishing exploration at 0% progress opens the 3 spatial activities, persists each, then advances to posttest', async () => {
     const user = userEvent.setup();
     const s = authedSession('exploration');
-    setCurrentPanoramaNode(s.id, 'node-1');
-    setCurrentPanoramaNode(s.id, 'node-2');
-    markMaterialViewed(s.id, MOCK_HERITAGE_OBJECT_ID);
-    setMicroQuizCompleted(s.id);
     const { location } = renderApp(`${base(s.id)}/explore`);
     await screen.findByTestId('panorama');
     const btn = screen.getByRole('button', { name: 'Selesaikan eksplorasi' }) as HTMLButtonElement;
-    await waitFor(() => expect(btn.disabled).toBe(false));
+    expect(btn.disabled).toBe(false);
     await user.click(btn);
     await user.click(await screen.findByRole('button', { name: 'Selesai' }));
     await waitFor(() => expect(location.pathname).toBe(`${base(s.id)}/aktivitas/1`));
-    expect(screen.getByTitle(/Aktivitas 1/).getAttribute('src')).toBe('/aktivitas/aktivitas-1.html');
+    expect(await screen.findByRole('heading', { name: 'Menemukan sifat kubus, balok, limas, dan prisma' })).toBeTruthy();
 
-    await user.click(screen.getByRole('link', { name: 'Lanjut ke Aktivitas 2 →' }));
-    await user.click(await screen.findByRole('link', { name: 'Lanjut ke Aktivitas 3 →' }));
-    await user.click(await screen.findByRole('button', { name: 'Lanjut ke Posttest →' }));
+    await user.click(screen.getByRole('button', { name: 'Lanjut ke Aktivitas 2 →' }));
+    await waitFor(() => expect(location.pathname).toBe(`${base(s.id)}/aktivitas/2`));
+    expect(await screen.findByRole('heading', { name: 'Menemukan rumus volume dan luas permukaan' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Lanjut ke Aktivitas 3 →' }));
+    await waitFor(() => expect(location.pathname).toBe(`${base(s.id)}/aktivitas/3`));
+    expect(await screen.findByRole('heading', { name: /Tantangan geometri terinspirasi Borobudur/ })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Lanjut ke Posttest →' }));
     await waitFor(() => expect(location.pathname).toBe(`${base(s.id)}/posttest`));
+  });
+
+  it('blocks skipping to posttest while in activities until activities 1, 2, and 3 are saved', async () => {
+    const user = userEvent.setup();
+    const s = authedSession('activities');
+
+    // Direct navigation to /posttest redirects back to /aktivitas/1.
+    const { location: guardedLocation } = renderApp(`${base(s.id)}/posttest`);
+    await waitFor(() => expect(guardedLocation.pathname).toBe(`${base(s.id)}/aktivitas/1`));
+
+    // Jumping directly to Aktivitas 3 without saving 1 and 2 cannot advance to posttest.
+    const { location } = renderApp(`${base(s.id)}/aktivitas/3`);
+    expect(await screen.findByRole('heading', { name: /Tantangan geometri terinspirasi Borobudur/ })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Lanjut ke Posttest →' }));
+    expect(await screen.findByText(/Simpan Aktivitas 1 dan Aktivitas 2 terlebih dahulu/)).toBeTruthy();
+    expect(location.pathname).toBe(`${base(s.id)}/aktivitas/3`);
   });
 
   it('11. posttest does not reveal correctness', async () => {
@@ -266,6 +281,25 @@ describe('PRD #55 critical frontend tests', () => {
     renderApp(`${base(s.id)}/explore`);
     await screen.findByTestId('panorama');
     expect(getSessionWriteToken()).toBe(s.write_token);
+  });
+
+  it('does not refetch active session or rotate token when write token is already in memory', async () => {
+    const s = authedSession('self_efficacy');
+    setSessionWriteToken(s.write_token ?? 'existing-token');
+    vi.mocked(mockSessionApi.getActiveSession).mockClear();
+    renderApp(`${base(s.id)}/self-efficacy`);
+    expect(await screen.findByRole('heading', { name: 'Kuesioner Self-Efficacy' })).toBeTruthy();
+    expect(mockSessionApi.getActiveSession).not.toHaveBeenCalled();
+  });
+
+  it('shows error state instead of spinning forever when starting an assessment fails', async () => {
+    const s = authedSession('self_efficacy');
+    setSessionWriteToken(s.write_token ?? 'existing-token');
+    vi.mocked(mockAssessmentApi.startAssessmentAttempt).mockRejectedValueOnce(
+      new ApiError(403, 'FORBIDDEN', 'Forbidden')
+    );
+    renderApp(`${base(s.id)}/self-efficacy`);
+    expect(await screen.findByText('Kamu tidak memiliki akses ke eksplorasi ini.')).toBeTruthy();
   });
 
   it('401 in the middle of a session redirects to login (PRD #43)', async () => {

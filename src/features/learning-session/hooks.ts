@@ -1,16 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as api from './api';
 import { setSessionWriteToken } from '@/api/session-token';
-import type { LearningSession } from '@/types/api';
+import type { LearningSession, SaveLearningActivityInput } from '@/types/api';
 
 function applySessionToken(session: LearningSession) {
   if (session.write_token) setSessionWriteToken(session.write_token);
   return session;
 }
 
-export function useActiveSession() {
+export function useActiveSession(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['learning-sessions', 'active'],
+    enabled: options?.enabled ?? true,
     queryFn: async () => {
       const session = await api.getActiveSession();
       if (session) {
@@ -95,7 +96,7 @@ export function useMarkMaterialViewed(sessionId: string) {
     mutationFn: (heritageObjectId: string) => api.markMaterialAsViewed(sessionId, heritageObjectId),
     onSuccess: () => {
       // PRD #37: setelah aksi yang memengaruhi progress, invalidate supaya
-      // tombol "Selesai Eksplorasi" (can_finish) selalu akurat dari backend.
+      // tampilan progress bar selalu akurat dari backend.
       qc.invalidateQueries({ queryKey: ['learning-sessions', sessionId, 'progress'] });
     },
   });
@@ -105,6 +106,35 @@ export function useCompleteExploration(sessionId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api.completeExploration(sessionId),
+    onSuccess: (session) => {
+      qc.setQueryData(['learning-sessions', sessionId], session);
+      qc.invalidateQueries({ queryKey: ['learning-sessions', 'active'] });
+    },
+  });
+}
+
+export function useLearningActivities(sessionId: string | undefined) {
+  return useQuery({
+    queryKey: ['learning-sessions', sessionId, 'activities'],
+    queryFn: () => api.getLearningActivities(sessionId as string),
+    enabled: !!sessionId,
+  });
+}
+
+export function useSaveLearningActivity(sessionId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: SaveLearningActivityInput) => api.saveLearningActivity(sessionId, input),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['learning-sessions', sessionId, 'activities'] });
+    },
+  });
+}
+
+export function useCompleteActivities(sessionId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.completeActivities(sessionId),
     onSuccess: (session) => {
       qc.setQueryData(['learning-sessions', sessionId], session);
       qc.invalidateQueries({ queryKey: ['learning-sessions', 'active'] });

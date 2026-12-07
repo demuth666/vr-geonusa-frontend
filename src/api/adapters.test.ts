@@ -3,6 +3,7 @@ import {
   mapAssessmentAttempt,
   mapExplorationProgress,
   mapHeritageArea,
+  mapLearningActivityList,
   mapLearningMaterial,
   mapLearningSession,
   mapMlPrediction,
@@ -14,6 +15,7 @@ import type {
   BackendAssessmentAttempt,
   BackendExplorationProgress,
   BackendHeritageArea,
+  BackendLearningActivityList,
   BackendLearningMaterial,
   BackendLearningSession,
   BackendMlPrediction,
@@ -46,7 +48,7 @@ describe('backend -> UI adapters', () => {
     expect(mapped.write_token).toBe('a'.repeat(64));
   });
 
-  it('derives exploration percentage and finishability from required activity arrays', () => {
+  it('derives exploration percentage from required activity arrays and allows finishing anytime', () => {
     const progress: BackendExplorationProgress = {
       panorama_visits: [
         { panorama_node_id: 1, completed: true },
@@ -60,7 +62,7 @@ describe('backend -> UI adapters', () => {
     const mapped = mapExplorationProgress(progress);
 
     expect(mapped.percentage).toBe(50);
-    expect(mapped.can_finish).toBe(false);
+    expect(mapped.can_finish).toBe(true);
     expect(mapped.requirements.required_panorama_visited).toBe(false);
     expect(mapped.requirements.micro_quiz_completed).toBe(false);
   });
@@ -291,6 +293,7 @@ describe('backend -> UI adapters', () => {
         panoramas_visited: 3,
         materials_viewed: 1,
         micro_quizzes_completed: 1,
+        spatial_activities_completed: 3,
       },
     };
 
@@ -301,9 +304,42 @@ describe('backend -> UI adapters', () => {
       panoramas_visited: 3,
       objects_learned: 1,
       micro_quizzes_completed: 1,
+      spatial_activities_completed: 3,
     });
     expect(mapped).not.toHaveProperty('pretest_score');
     expect(mapped).not.toHaveProperty('posttest_score');
+  });
+
+  it('maps learning activity submissions list', () => {
+    const list: BackendLearningActivityList = {
+      activities: [
+        {
+          id: 9,
+          activity_number: 1,
+          completed_indicators: 6,
+          total_indicators: 8,
+          reflection: 'Kubus memiliki 6 sisi.',
+          payload: { hasil: { kubus: { parts: true } } },
+          submitted_at: '2026-12-07T07:00:00Z',
+          updated_at: '2026-12-07T07:00:00Z',
+        },
+      ],
+      completed_activity_numbers: [1],
+      required_activity_numbers: [1, 2, 3],
+      all_completed: false,
+    };
+
+    const mapped = mapLearningActivityList(list);
+
+    expect(mapped.activities[0]).toMatchObject({
+      id: '9',
+      activity_number: 1,
+      completed_indicators: 6,
+      total_indicators: 8,
+      reflection: 'Kubus memiliki 6 sisi.',
+    });
+    expect(mapped.completed_activity_numbers).toEqual([1]);
+    expect(mapped.all_completed).toBe(false);
   });
 
   it('rewrites local MinIO and Laravel storage URLs to relative proxy paths in dev', () => {

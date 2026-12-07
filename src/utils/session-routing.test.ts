@@ -11,6 +11,9 @@ describe('sessionPhaseToPath', () => {
     expect(sessionPhaseToPath(sessionId, 'exploration')).toBe(
       '/app/borobudur/session/session-123/explore'
     );
+    expect(sessionPhaseToPath(sessionId, 'activities')).toBe(
+      '/app/borobudur/session/session-123/aktivitas/1'
+    );
     expect(sessionPhaseToPath(sessionId, 'posttest')).toBe(
       '/app/borobudur/session/session-123/posttest'
     );

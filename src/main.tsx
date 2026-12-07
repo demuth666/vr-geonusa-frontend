@@ -7,6 +7,7 @@ import './index.css';
 import './styles/kids.css';
 import './styles/vr.css';
 import './styles/app.css';
+import './styles/activities.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
