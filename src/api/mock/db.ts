@@ -2,8 +2,10 @@ import { ApiError } from '@/api/error';
 import type {
   AssessmentAttempt,
   AssessmentInstrument,
+  LearningActivitySubmission,
   LearningSession,
   QuizAttempt,
+  SaveLearningActivityInput,
 } from '@/types/api';
 import {
   MOCK_PRETEST_ITEMS,
@@ -30,6 +32,7 @@ const assessmentAttempts = new Map<string, AssessmentAttempt & { answers: Record
 const panoramaVisits = new Map<string, Set<string>>(); // sessionId -> visited node ids
 const materialsViewed = new Map<string, Set<string>>(); // sessionId -> viewed object ids
 const microQuizCompleted = new Map<string, boolean>(); // sessionId -> completed
+const activitySubmissions = new Map<string, Map<number, LearningActivitySubmission>>(); // sessionId -> (activityNumber -> submission)
 const quizAttemptSession = new Map<string, string>(); // attemptId -> sessionId
 const assessmentAttemptSession = new Map<string, string>(); // attemptId -> sessionId
 
@@ -37,7 +40,7 @@ const assessmentAttemptSession = new Map<string, string>(); // attemptId -> sess
 export function resetMockDb(): void {
   mockAuthed = false;
   nextSessionSeq = 1;
-  for (const m of [sessions, quizAttempts, assessmentAttempts, panoramaVisits, materialsViewed, microQuizCompleted, quizAttemptSession, assessmentAttemptSession]) {
+  for (const m of [sessions, quizAttempts, assessmentAttempts, panoramaVisits, materialsViewed, microQuizCompleted, activitySubmissions, quizAttemptSession, assessmentAttemptSession]) {
     m.clear();
   }
 }
@@ -64,6 +67,7 @@ export function createMockSession(heritageSiteId: string): LearningSession {
   panoramaVisits.set(id, new Set());
   materialsViewed.set(id, new Set());
   microQuizCompleted.set(id, false);
+  activitySubmissions.set(id, new Map());
   return session;
 }
 
@@ -119,6 +123,34 @@ export function setMicroQuizCompleted(sessionId: string): void {
 
 export function isMicroQuizCompleted(sessionId: string): boolean {
   return microQuizCompleted.get(sessionId) ?? false;
+}
+
+export function getActivitySubmissions(sessionId: string): LearningActivitySubmission[] {
+  const map = activitySubmissions.get(sessionId);
+  if (!map) return [];
+  return [...map.values()].sort((a, b) => a.activity_number - b.activity_number);
+}
+
+export function upsertActivitySubmission(
+  sessionId: string,
+  input: SaveLearningActivityInput
+): LearningActivitySubmission {
+  const map = activitySubmissions.get(sessionId) ?? new Map<number, LearningActivitySubmission>();
+  const now = new Date().toISOString();
+  const existing = map.get(input.activity_number);
+  const record: LearningActivitySubmission = {
+    id: existing?.id ?? `act-${sessionId}-${input.activity_number}`,
+    activity_number: input.activity_number,
+    completed_indicators: input.completed_indicators,
+    total_indicators: input.total_indicators,
+    reflection: input.reflection,
+    payload: input.payload,
+    submitted_at: now,
+    updated_at: now,
+  };
+  map.set(input.activity_number, record);
+  activitySubmissions.set(sessionId, map);
+  return record;
 }
 
 

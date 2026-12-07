@@ -259,13 +259,7 @@ function ExploreContent({ session }: { session: LearningSession }) {
   function handleFinish() {
     completeExploration.mutate(undefined, {
       onSuccess: (newSession) => {
-        // Setelah eksplorasi, siswa mengerjakan 3 aktivitas Laboratorium
-        // Spasial dulu (langkah frontend, fase backend tetap `posttest`).
-        const next =
-          newSession.phase === 'posttest'
-            ? `/app/borobudur/session/${newSession.id}/aktivitas/1`
-            : sessionPhaseToPath(newSession.id, newSession.phase);
-        navigate(next, { replace: true });
+        navigate(sessionPhaseToPath(newSession.id, newSession.phase), { replace: true });
       },
     });
   }
@@ -339,7 +333,6 @@ function ExploreContent({ session }: { session: LearningSession }) {
         <button
           className="tour-finish-btn"
           aria-label="Selesaikan eksplorasi"
-          disabled={!progress?.can_finish}
           onClick={() => setOverlay('finish-confirm')}
         >
           Selesai Eksplorasi

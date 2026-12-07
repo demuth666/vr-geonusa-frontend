@@ -2,6 +2,8 @@ import { isMock } from '@/api/mode';
 import { http } from '@/api/client';
 import {
   mapExplorationProgress,
+  mapLearningActivityList,
+  mapLearningActivitySubmission,
   mapLearningMaterial,
   mapLearningSession,
   mapMlPrediction,
@@ -10,15 +12,20 @@ import {
 import type {
   BackendCompletedSessionResult,
   BackendExplorationProgress,
+  BackendLearningActivityList,
+  BackendLearningActivitySubmission,
   BackendLearningMaterial,
   BackendLearningSession,
   BackendMlPrediction,
 } from '@/api/backend-types';
 import * as mock from '@/api/mock/learning-session';
 import type {
+  LearningActivityList,
+  LearningActivitySubmission,
   LearningMaterial,
   LearningSession,
   MlPredictionResult,
+  SaveLearningActivityInput,
   SessionProgress,
   SessionResult,
 } from '@/types/api';
@@ -132,6 +139,39 @@ export function completeExploration(sessionId: string): Promise<LearningSession>
   return http<BackendLearningSession>(
     'POST',
     `/learning-sessions/${sessionId}/exploration/complete`
+  ).then(mapLearningSession);
+}
+
+export function getLearningActivities(sessionId: string): Promise<LearningActivityList> {
+  if (isMock) return mock.getLearningActivities(sessionId);
+  return http<BackendLearningActivityList>(
+    'GET',
+    `/learning-sessions/${sessionId}/activities`
+  ).then(mapLearningActivityList);
+}
+
+export function saveLearningActivity(
+  sessionId: string,
+  input: SaveLearningActivityInput
+): Promise<LearningActivitySubmission> {
+  if (isMock) return mock.saveLearningActivity(sessionId, input);
+  return http<BackendLearningActivitySubmission>(
+    'PUT',
+    `/learning-sessions/${sessionId}/activities/${input.activity_number}`,
+    {
+      completed_indicators: input.completed_indicators,
+      total_indicators: input.total_indicators,
+      reflection: input.reflection,
+      payload: input.payload,
+    }
+  ).then(mapLearningActivitySubmission);
+}
+
+export function completeActivities(sessionId: string): Promise<LearningSession> {
+  if (isMock) return mock.completeActivities(sessionId);
+  return http<BackendLearningSession>(
+    'POST',
+    `/learning-sessions/${sessionId}/activities/complete`
   ).then(mapLearningSession);
 }
 

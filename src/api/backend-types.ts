@@ -9,6 +9,7 @@
 export type BackendSessionPhase =
   | 'pretest'
   | 'exploration'
+  | 'activities'
   | 'posttest'
   | 'self_efficacy'
   | 'completed';
@@ -272,6 +273,24 @@ export interface BackendAssessmentAttempt {
   updated_at: string;
 }
 
+export interface BackendLearningActivitySubmission {
+  id: number;
+  activity_number: 1 | 2 | 3;
+  completed_indicators: number;
+  total_indicators: number;
+  reflection: string | null;
+  payload: Record<string, unknown> | null;
+  submitted_at: string;
+  updated_at: string;
+}
+
+export interface BackendLearningActivityList {
+  activities: BackendLearningActivitySubmission[];
+  completed_activity_numbers: number[];
+  required_activity_numbers: number[];
+  all_completed: boolean;
+}
+
 export interface BackendCompletedSessionResult {
   id: number;
   phase: 'completed';
@@ -281,5 +300,6 @@ export interface BackendCompletedSessionResult {
     panoramas_visited: number;
     materials_viewed: number;
     micro_quizzes_completed: number;
+    spatial_activities_completed?: number;
   };
 }

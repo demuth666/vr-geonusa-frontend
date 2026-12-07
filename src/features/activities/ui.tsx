@@ -1,5 +1,20 @@
 import { useId } from 'react';
 
+export interface ActivitySnapshot {
+  completed_indicators: number;
+  total_indicators: number;
+  reflection: string | null;
+  payload: Record<string, unknown>;
+}
+
+export interface ActivityProps {
+  initialSubmission?: {
+    reflection: string | null;
+    payload: Record<string, unknown> | null;
+  };
+  onSnapshotChange?: (snapshot: ActivitySnapshot) => void;
+}
+
 /** Umpan balik soal: netral (null), benar (true), atau salah (false). */
 export type Feedback = { msg: string; ok: boolean | null };
 

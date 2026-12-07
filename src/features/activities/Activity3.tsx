@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ShapeViewer from './ShapeViewer';
 import { cuboid, downloadJson, isClose, move, num, pyramid, SHAPE_COLORS, type Mesh } from './geometry';
-import { AnswerInline, Choices, Notice, ScoreBar, Tabs, type Feedback } from './ui';
+import { AnswerInline, Choices, Notice, ScoreBar, Tabs, type ActivityProps, type Feedback } from './ui';
 
 type CaseKey = 'borobudur' | 'prambanan';
 type Task = 'decomp' | 'projection' | 'volume' | 'area' | 'scale';
@@ -218,17 +218,42 @@ function MissionTasks({ c, onAnswer }: { c: CaseInfo; onAnswer: (t: Task, answer
   );
 }
 
-export default function Activity3() {
+export default function Activity3({ initialSubmission, onSnapshotChange }: ActivityProps = {}) {
+  const savedPayload = initialSubmission?.payload;
   const [which, setWhich] = useState<CaseKey>('borobudur');
   const [showTop, setShowTop] = useState(false);
-  const [finished, setFinished] = useState<Partial<Record<CaseKey, Partial<Record<Task, true>>>>>({});
-  const [responses, setResponses] = useState<unknown[]>([]);
-  const [usedHint, setUsedHint] = useState<Partial<Record<CaseKey, true>>>({});
-  const [reflection, setReflection] = useState('');
+  const [finished, setFinished] = useState<Partial<Record<CaseKey, Partial<Record<Task, true>>>>>(() =>
+    savedPayload && typeof savedPayload.hasil === 'object' && savedPayload.hasil !== null
+      ? (savedPayload.hasil as Partial<Record<CaseKey, Partial<Record<Task, true>>>>)
+      : {}
+  );
+  const [responses, setResponses] = useState<unknown[]>(() =>
+    savedPayload && Array.isArray(savedPayload.riwayatJawaban) ? savedPayload.riwayatJawaban : []
+  );
+  const [usedHint, setUsedHint] = useState<Partial<Record<CaseKey, true>>>(() =>
+    savedPayload && typeof savedPayload.penggunaanSketsa === 'object' && savedPayload.penggunaanSketsa !== null
+      ? (savedPayload.penggunaanSketsa as Partial<Record<CaseKey, true>>)
+      : {}
+  );
+  const [reflection, setReflection] = useState(() => initialSubmission?.reflection ?? '');
 
   const c = CASES[which];
   const meshes = useMemo(() => c.model(), [c]);
   const done = Object.values(finished).reduce((s, o) => s + Object.keys(o ?? {}).length, 0);
+
+  useEffect(() => {
+    onSnapshotChange?.({
+      completed_indicators: done,
+      total_indicators: 10,
+      reflection: reflection.trim() || null,
+      payload: {
+        modul: 'Aktivitas 3 — Pemodelan budaya dan pemecahan masalah spasial',
+        hasil: finished,
+        riwayatJawaban: responses,
+        penggunaanSketsa: usedHint,
+      },
+    });
+  }, [done, finished, responses, usedHint, reflection, onSnapshotChange]);
 
   function selectCase(k: CaseKey) {
     setWhich(k);

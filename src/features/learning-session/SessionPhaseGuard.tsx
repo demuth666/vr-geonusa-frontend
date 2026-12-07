@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router-dom';
 import { useActiveSession, useSession } from './hooks';
+import { getSessionWriteToken } from '@/api/session-token';
 import type { LearningSession, SessionPhase } from '@/types/api';
 import { sessionPhaseToPath } from '@/utils/session-routing';
 import Spinner from '@/components/Spinner';
@@ -24,15 +25,24 @@ export default function SessionPhaseGuard({
 }) {
   const { data: session, isLoading, isError, error, refetch } = useSession(sessionId);
   // PRD #20: write token hanya di memory, jadi hilang saat halaman di-refresh.
-  // GET /me/learning-sessions/active mengembalikan token lagi (diterapkan di
-  // useActiveSession) — tunggu itu dulu sebelum halaman sesi melakukan mutasi.
+  // GET /me/learning-sessions/active me-rotasi & menerbitkan token baru, jadi
+  // hanya panggil saat token di memory memang kosong agar perpindahan halaman
+  // normal tidak merotasi token di tengah mutasi yang sedang berjalan.
   // Sesi `completed` tidak lagi aktif dan tidak butuh token (halaman result read-only).
-  const activeQuery = useActiveSession();
+  const needsWriteToken = expectedPhase !== 'completed' && !getSessionWriteToken();
+  const activeQuery = useActiveSession({ enabled: needsWriteToken });
 
-  if (isLoading || activeQuery.isLoading) {
+  if (isLoading || (needsWriteToken && activeQuery.isFetching)) {
     return (
       <div className="center-screen">
         <Spinner label="Memuat sesi..." />
+      </div>
+    );
+  }
+  if (needsWriteToken && activeQuery.isError) {
+    return (
+      <div className="center-screen">
+        <ErrorState error={activeQuery.error} onRetry={() => activeQuery.refetch()} />
       </div>
     );
   }

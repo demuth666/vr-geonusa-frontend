@@ -69,13 +69,6 @@ export default function AssessmentPage({ sessionId, instrument, title, descripti
     setIndex(Math.min(attempt.current_index, Math.max(0, attempt.items.length - 1)));
   }, [attemptQuery.data]);
 
-  if (startAttempt.isPending || attemptQuery.isLoading || !attemptQuery.data) {
-    return (
-      <div className="center-screen">
-        <Spinner label={`Memuat ${title.toLowerCase()}...`} />
-      </div>
-    );
-  }
   if (startAttempt.isError) {
     return (
       <div className="center-screen">
@@ -87,6 +80,13 @@ export default function AssessmentPage({ sessionId, instrument, title, descripti
     return (
       <div className="center-screen">
         <ErrorState error={attemptQuery.error} onRetry={() => attemptQuery.refetch()} />
+      </div>
+    );
+  }
+  if (startAttempt.isPending || attemptQuery.isLoading || !attemptQuery.data) {
+    return (
+      <div className="center-screen">
+        <Spinner label={`Memuat ${title.toLowerCase()}...`} />
       </div>
     );
   }

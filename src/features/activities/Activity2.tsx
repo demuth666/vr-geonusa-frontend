@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ShapeViewer from './ShapeViewer';
 import { cuboid, downloadJson, fmt, isClose, num, prism, pyramid, SHAPE_COLORS, type Mesh } from './geometry';
-import { AnswerInline, Notice, ScoreBar, Tabs, type Feedback } from './ui';
+import { AnswerInline, Notice, ScoreBar, Tabs, type ActivityProps, type Feedback } from './ui';
 
 type ShapeKey = 'kubus' | 'balok' | 'prisma' | 'limas';
 type Dims = Record<string, number>;
@@ -244,17 +244,37 @@ function FormulaTasks({
   );
 }
 
-export default function Activity2() {
+export default function Activity2({ initialSubmission, onSnapshotChange }: ActivityProps = {}) {
+  const savedPayload = initialSubmission?.payload;
   const [shape, setShape] = useState<ShapeKey>('kubus');
   const [values, setValues] = useState(DEFAULT_VALUES);
-  const [completed, setCompleted] = useState<Partial<Record<ShapeKey, Partial<Record<Section, true>>>>>({});
-  const [attempts, setAttempts] = useState<unknown[]>([]);
-  const [reflection, setReflection] = useState('');
+  const [completed, setCompleted] = useState<Partial<Record<ShapeKey, Partial<Record<Section, true>>>>>(() =>
+    savedPayload && typeof savedPayload.selesai === 'object' && savedPayload.selesai !== null
+      ? (savedPayload.selesai as Partial<Record<ShapeKey, Partial<Record<Section, true>>>>)
+      : {}
+  );
+  const [attempts, setAttempts] = useState<unknown[]>(() =>
+    savedPayload && Array.isArray(savedPayload.riwayatJawaban) ? savedPayload.riwayatJawaban : []
+  );
+  const [reflection, setReflection] = useState(() => initialSubmission?.reflection ?? '');
 
   const v = values[shape];
   const m = maths(shape, v);
   const meshes = useMemo(() => [model(shape, v)], [shape, v]);
   const done = Object.values(completed).reduce((s, c) => s + Object.keys(c ?? {}).length, 0);
+
+  useEffect(() => {
+    onSnapshotChange?.({
+      completed_indicators: done,
+      total_indicators: 12,
+      reflection: reflection.trim() || null,
+      payload: {
+        modul: 'Aktivitas 2 — Menemukan volume dan luas permukaan',
+        selesai: completed,
+        riwayatJawaban: attempts,
+      },
+    });
+  }, [done, completed, attempts, reflection, onSnapshotChange]);
 
   function onAnswer(section: Section, answer: string | number, ok: boolean) {
     setAttempts((a) => [

@@ -1,7 +1,10 @@
 import type {
+  LearningActivityList,
+  LearningActivitySubmission,
   LearningMaterial,
   LearningSession,
   MlPredictionResult,
+  SaveLearningActivityInput,
   SessionProgress,
   SessionResult,
 } from '@/types/api';
@@ -15,6 +18,7 @@ import {
   delay,
   fail,
   getActiveMockSession,
+  getActivitySubmissions,
   getMaterialsViewedCount,
   getMockSession,
   getVisitedPanoramaCount,
@@ -23,6 +27,7 @@ import {
   markMaterialViewed,
   setCurrentPanoramaNode,
   setSessionPhase,
+  upsertActivitySubmission,
 } from '@/api/mock/db';
 
 export async function getActiveSession(): Promise<LearningSession | null> {
@@ -54,7 +59,7 @@ export async function getSessionProgress(id: string): Promise<SessionProgress> {
   };
   const total = Object.values(requirements).filter(Boolean).length;
   const percentage = Math.round((total / 4) * 100);
-  const can_finish = session.phase === 'exploration' && total === 4;
+  const can_finish = session.phase === 'exploration';
   return { percentage, requirements, can_finish };
 }
 
@@ -112,9 +117,51 @@ export async function markMaterialAsViewed(sessionId: string, heritageObjectId: 
 
 export async function completeExploration(sessionId: string): Promise<LearningSession> {
   await delay();
-  const progress = await getSessionProgress(sessionId);
-  if (!progress.can_finish) {
-    fail(409, 'exploration_requirements_not_met', 'Exploration requirements are not met yet');
+  const session = getMockSession(sessionId);
+  if (session.phase !== 'exploration') {
+    fail(409, 'invalid_session_phase', 'Exploration can only be completed during exploration');
+  }
+  return setSessionPhase(sessionId, 'activities', 'activities');
+}
+
+export async function getLearningActivities(sessionId: string): Promise<LearningActivityList> {
+  await delay(120);
+  getMockSession(sessionId);
+  const activities = getActivitySubmissions(sessionId);
+  const completedNumbers: number[] = activities.map((item) => item.activity_number);
+  const required = [1, 2, 3];
+  return {
+    activities,
+    completed_activity_numbers: completedNumbers,
+    required_activity_numbers: required,
+    all_completed: required.every((n) => completedNumbers.includes(n)),
+  };
+}
+
+export async function saveLearningActivity(
+  sessionId: string,
+  input: SaveLearningActivityInput
+): Promise<LearningActivitySubmission> {
+  await delay(120);
+  const session = getMockSession(sessionId);
+  if (session.phase !== 'activities') {
+    fail(409, 'invalid_session_phase', 'Activities can only be submitted during the activities phase');
+  }
+  if (![1, 2, 3].includes(input.activity_number)) {
+    fail(404, 'not_found', 'Activity not found');
+  }
+  return upsertActivitySubmission(sessionId, input);
+}
+
+export async function completeActivities(sessionId: string): Promise<LearningSession> {
+  await delay(150);
+  const session = getMockSession(sessionId);
+  if (session.phase !== 'activities') {
+    fail(409, 'invalid_session_phase', 'Activities can only be completed during the activities phase');
+  }
+  const completedNumbers: number[] = getActivitySubmissions(sessionId).map((item) => item.activity_number);
+  if (![1, 2, 3].every((n) => completedNumbers.includes(n))) {
+    fail(409, 'activities_incomplete', 'Activities 1, 2, and 3 must all be submitted before continuing to posttest');
   }
   return setSessionPhase(sessionId, 'posttest', 'posttest');
 }
@@ -129,6 +176,7 @@ export async function getSessionResult(sessionId: string): Promise<SessionResult
     panoramas_visited: getVisitedPanoramaCount(sessionId),
     objects_learned: getMaterialsViewedCount(sessionId),
     activities_completed: isMaterialViewed(sessionId, MOCK_HERITAGE_OBJECT_ID) ? 1 : 0,
+    spatial_activities_completed: getActivitySubmissions(sessionId).length,
     micro_quizzes_completed: isMicroQuizCompleted(sessionId) ? 1 : 0,
   };
 }

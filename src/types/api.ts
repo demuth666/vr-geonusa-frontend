@@ -81,6 +81,7 @@ export interface StudentProfile {
 export type SessionPhase =
   | 'pretest'
   | 'exploration'
+  | 'activities'
   | 'posttest'
   | 'self_efficacy'
   | 'completed';
@@ -188,12 +189,39 @@ export interface AssessmentAttempt {
   submitted: boolean;
 }
 
+export interface LearningActivitySubmission {
+  id: string;
+  activity_number: 1 | 2 | 3;
+  completed_indicators: number;
+  total_indicators: number;
+  reflection: string | null;
+  payload: Record<string, unknown> | null;
+  submitted_at: string;
+  updated_at: string;
+}
+
+export interface LearningActivityList {
+  activities: LearningActivitySubmission[];
+  completed_activity_numbers: number[];
+  required_activity_numbers: number[];
+  all_completed: boolean;
+}
+
+export interface SaveLearningActivityInput {
+  activity_number: 1 | 2 | 3;
+  completed_indicators: number;
+  total_indicators: number;
+  reflection: string | null;
+  payload: Record<string, unknown> | null;
+}
+
 export interface SessionResult {
   session_id: string;
   heritage_site_name: string;
   panoramas_visited: number;
   objects_learned: number;
   activities_completed: number;
+  spatial_activities_completed?: number;
   micro_quizzes_completed: number;
 }
 

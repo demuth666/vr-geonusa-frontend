@@ -5,6 +5,8 @@ import type {
   BackendExplorationProgress,
   BackendHeritageArea,
   BackendHeritageSite,
+  BackendLearningActivityList,
+  BackendLearningActivitySubmission,
   BackendLearningMaterial,
   BackendLearningSession,
   BackendMicroQuiz,
@@ -17,6 +19,8 @@ import type {
   AssessmentAttempt,
   HeritageArea,
   HeritageSite,
+  LearningActivityList,
+  LearningActivitySubmission,
   LearningMaterial,
   LearningSession,
   MicroQuiz,
@@ -171,7 +175,7 @@ export function mapExplorationProgress(progress: BackendExplorationProgress): Se
       learning_material_viewed: all(progress.learning_materials.map((item) => item.completed)),
       micro_quiz_completed: all(progress.micro_quizzes.map((item) => item.completed)),
     },
-    can_finish: progress.completed,
+    can_finish: true,
   };
 }
 
@@ -263,6 +267,30 @@ export function mapAssessmentAttempt(attempt: BackendAssessmentAttempt): Assessm
   };
 }
 
+export function mapLearningActivitySubmission(
+  submission: BackendLearningActivitySubmission
+): LearningActivitySubmission {
+  return {
+    id: id(submission.id),
+    activity_number: submission.activity_number,
+    completed_indicators: submission.completed_indicators,
+    total_indicators: submission.total_indicators,
+    reflection: submission.reflection,
+    payload: submission.payload,
+    submitted_at: submission.submitted_at,
+    updated_at: submission.updated_at,
+  };
+}
+
+export function mapLearningActivityList(list: BackendLearningActivityList): LearningActivityList {
+  return {
+    activities: list.activities.map(mapLearningActivitySubmission),
+    completed_activity_numbers: list.completed_activity_numbers,
+    required_activity_numbers: list.required_activity_numbers,
+    all_completed: list.all_completed,
+  };
+}
+
 export function mapSessionResult(result: BackendCompletedSessionResult): SessionResult {
   return {
     session_id: id(result.id),
@@ -273,6 +301,7 @@ export function mapSessionResult(result: BackendCompletedSessionResult): Session
     objects_learned: result.activity_summary.materials_viewed,
     activities_completed:
       result.activity_summary.materials_viewed + result.activity_summary.micro_quizzes_completed,
+    spatial_activities_completed: result.activity_summary.spatial_activities_completed ?? 0,
     micro_quizzes_completed: result.activity_summary.micro_quizzes_completed,
   };
 }

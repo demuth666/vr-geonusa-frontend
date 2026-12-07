@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ShapeViewer from './ShapeViewer';
 import { cuboid, downloadJson, num, prism, pyramid, SHAPE_COLORS, type Mesh } from './geometry';
-import { Choices, Notice, ScoreBar, Tabs, type Feedback } from './ui';
+import { Choices, Notice, ScoreBar, Tabs, type ActivityProps, type Feedback } from './ui';
 
 type ShapeKey = 'kubus' | 'balok' | 'limas' | 'prisma';
 
@@ -189,15 +189,37 @@ function ShapeTasks({
   );
 }
 
-export default function Activity1() {
+export default function Activity1({ initialSubmission, onSnapshotChange }: ActivityProps = {}) {
+  const savedPayload = initialSubmission?.payload;
   const [shape, setShape] = useState<ShapeKey>('kubus');
   const [showPoints, setShowPoints] = useState(false);
-  const [results, setResults] = useState<Partial<Record<ShapeKey, Partial<Record<Part, true>>>>>({});
-  const [attempts, setAttempts] = useState<Partial<Record<ShapeKey, { parts: number; app: number }>>>({});
-  const [reflection, setReflection] = useState('');
+  const [results, setResults] = useState<Partial<Record<ShapeKey, Partial<Record<Part, true>>>>>(() =>
+    savedPayload && typeof savedPayload.hasil === 'object' && savedPayload.hasil !== null
+      ? (savedPayload.hasil as Partial<Record<ShapeKey, Partial<Record<Part, true>>>>)
+      : {}
+  );
+  const [attempts, setAttempts] = useState<Partial<Record<ShapeKey, { parts: number; app: number }>>>(() =>
+    savedPayload && typeof savedPayload.upaya === 'object' && savedPayload.upaya !== null
+      ? (savedPayload.upaya as Partial<Record<ShapeKey, { parts: number; app: number }>>)
+      : {}
+  );
+  const [reflection, setReflection] = useState(() => initialSubmission?.reflection ?? '');
 
   const meshes = useMemo(() => [SHAPES[shape].model()], [shape]);
   const done = Object.values(results).reduce((s, v) => s + (v?.parts ? 1 : 0) + (v?.application ? 1 : 0), 0);
+
+  useEffect(() => {
+    onSnapshotChange?.({
+      completed_indicators: done,
+      total_indicators: 8,
+      reflection: reflection.trim() || null,
+      payload: {
+        modul: 'Aktivitas 1 — Penemuan dan penerapan sifat bangun',
+        hasil: results,
+        upaya: attempts,
+      },
+    });
+  }, [done, results, attempts, reflection, onSnapshotChange]);
 
   function selectShape(k: ShapeKey) {
     setShape(k);
