@@ -3,6 +3,7 @@ import { useLearningMaterial, useMarkMaterialViewed } from '@/features/learning-
 import Spinner from '@/components/Spinner';
 import ErrorState from '@/components/ErrorState';
 import MicroQuizPanel from '@/features/quiz/MicroQuizPanel';
+import GeometryStudyMaterialContent from '@/features/ml-identification/GeometryStudyMaterialContent';
 import InfoPanel from '@/vr/hud/InfoPanel';
 import QuizPanel from '@/vr/hud/QuizPanel';
 
@@ -73,8 +74,15 @@ export default function MaterialOverlay({
     );
   }
 
+  const hasStudyMaterial = Boolean(geo.diagram_image_url || geo.study_material);
+
   return (
-    <InfoPanel label="Geometri Teridentifikasi" onClose={onClose} role="dialog">
+    <InfoPanel
+      label="Geometri Teridentifikasi"
+      onClose={onClose}
+      role="dialog"
+      className={hasStudyMaterial ? 'info-overlay-study' : undefined}
+    >
       <div className="geo-name">{material.heritage_object_name}</div>
       {geo.shape_name && (
         <>
@@ -84,14 +92,25 @@ export default function MaterialOverlay({
         </>
       )}
 
-      {geo.description && <p className="info-desc">{geo.description}</p>}
+      {hasStudyMaterial ? (
+        <GeometryStudyMaterialContent
+          shapeName={geo.shape_name || material.heritage_object_name}
+          description={geo.description}
+          diagramImageUrl={geo.diagram_image_url}
+          studyMaterial={geo.study_material}
+        />
+      ) : (
+        <>
+          {geo.description && <p className="info-desc">{geo.description}</p>}
 
-      {geo.formula && (
-        <div className="formula-block">
-          <div className="formula">
-            <b>{geo.formula}</b>
-          </div>
-        </div>
+          {geo.formula && (
+            <div className="formula-block">
+              <div className="formula">
+                <b>{geo.formula}</b>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {geo.cultural_context && (

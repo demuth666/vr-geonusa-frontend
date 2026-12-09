@@ -194,6 +194,87 @@ button.nav-admin:disabled { opacity: .6; cursor: wait; }
 
 /* Info overlay: tinggi maksimum + scroll untuk materi panjang */
 #info-overlay { max-height: min(640px, calc(100vh - 140px)); overflow-y: auto; }
+#info-overlay.info-overlay-study {
+  width: min(390px, calc(100vw - 40px));
+  max-height: min(700px, calc(100vh - 110px));
+}
+#info-overlay .geo-study { margin-top: 8px; }
+#info-overlay .geo-diagram {
+  margin: 0 0 12px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+}
+#info-overlay .geo-diagram img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #FFFFFF;
+}
+#info-overlay .geo-diagram figcaption {
+  margin-top: 6px;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+#info-overlay .geo-section { margin: 10px 0 4px; }
+#info-overlay .geo-formula-card { margin: 10px 0; }
+#info-overlay .geo-formula-title {
+  color: #1E3A8A;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+#info-overlay .geo-formula-explain {
+  color: #334155;
+  font-size: 11.5px;
+  line-height: 1.5;
+  margin-bottom: 4px;
+}
+#info-overlay .geo-formula-card .formula {
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+#info-overlay .geo-formula-variants {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed #BFDBFE;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#info-overlay .geo-formula-variant {
+  color: #1E40AF;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+#info-overlay .geo-variant-label { color: #334155; font-weight: 600; }
+#info-overlay .geo-symbols-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+#info-overlay .geo-symbols-table th,
+#info-overlay .geo-symbols-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #F1F5F9;
+  vertical-align: top;
+  text-align: left;
+}
+#info-overlay .geo-symbols-table tr:last-child th,
+#info-overlay .geo-symbols-table tr:last-child td { border-bottom: none; }
+#info-overlay .geo-symbols-table th {
+  width: 56px;
+  color: #0F172A;
+  font-weight: 800;
+  white-space: nowrap;
+}
+#info-overlay .geo-symbols-table td { color: #475569; line-height: 1.45; }
 #info-overlay .info-desc { color: #334155; font-size: 12.5px; line-height: 1.7; margin: 10px 0 4px; }
 #info-overlay .info-objective {
   margin-top: 10px; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 10px;
@@ -237,9 +318,10 @@ button.nav-admin:disabled { opacity: .6; cursor: wait; }
 
 /* ── Mobile: overlay jadi bottom sheet ─────────────────── */
 @media (max-width: 640px) {
-  #info-overlay {
+  #info-overlay,
+  #info-overlay.info-overlay-study {
     top: auto; bottom: 12px; left: 12px; right: 12px; width: auto;
-    transform: none; animation: none; max-height: 68vh;
+    transform: none; animation: none; max-height: 74vh;
   }
   #quiz-overlay { width: calc(100vw - 24px); }
   #tour-panel { display: none; }

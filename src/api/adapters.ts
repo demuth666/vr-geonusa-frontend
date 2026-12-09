@@ -49,7 +49,10 @@ export function normalizeMediaUrl(url: string): string {
     if (LOCAL_MINIO_ORIGINS.has(parsed.origin)) {
       return `${parsed.pathname}${parsed.search}`;
     }
-    if (LOCAL_BACKEND_ORIGINS.has(parsed.origin) && parsed.pathname.startsWith('/storage/')) {
+    if (
+      LOCAL_BACKEND_ORIGINS.has(parsed.origin) &&
+      (parsed.pathname.startsWith('/storage/') || parsed.pathname.startsWith('/images/'))
+    ) {
       return `${parsed.pathname}${parsed.search}`;
     }
   } catch {
@@ -134,6 +137,10 @@ export function mapPanoramaNode(node: BackendPanoramaNode): PanoramaNode {
           name: hint.geometry_shape.name,
           slug: hint.geometry_shape.slug,
           description: hint.geometry_shape.description,
+          diagram_image_url: hint.geometry_shape.diagram_image_url
+            ? normalizeMediaUrl(hint.geometry_shape.diagram_image_url)
+            : null,
+          study_material: hint.geometry_shape.study_material ?? null,
         },
         heritage_object_id: mapping ? id(mapping.heritage_object.id) : null,
         heritage_object_name: mapping ? mapping.heritage_object.name : null,
@@ -197,6 +204,11 @@ export function mapMlPrediction(prediction: BackendMlPrediction): MlPredictionRe
 export function mapLearningMaterial(material: BackendLearningMaterial): LearningMaterial {
   const mapping = material.geometry_mappings[0];
   const shape = mapping?.geometry_shape;
+  const studyMaterial = shape?.study_material ?? null;
+  const formulaParts = [
+    studyMaterial?.surface_area?.formula,
+    studyMaterial?.volume?.formula,
+  ].filter((part): part is string => Boolean(part));
 
   return {
     heritage_object_id: id(material.heritage_object.id),
@@ -205,10 +217,14 @@ export function mapLearningMaterial(material: BackendLearningMaterial): Learning
       mapping?.learning_objectives.map((objective) => objective.content).join(' ') ?? '',
     geometry: {
       shape_name: shape?.name ?? '',
-      formula: '',
+      formula: formulaParts.join(' · '),
       description: shape?.description ?? material.heritage_object.description ?? '',
       cultural_context: '',
       culture_geometry_relation: mapping?.semantics ?? '',
+      diagram_image_url: shape?.diagram_image_url
+        ? normalizeMediaUrl(shape.diagram_image_url)
+        : null,
+      study_material: studyMaterial,
     },
     micro_quiz_id: mapping?.micro_quiz_id != null ? id(mapping.micro_quiz_id) : null,
   };

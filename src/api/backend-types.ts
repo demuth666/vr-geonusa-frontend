@@ -154,11 +154,58 @@ export interface BackendExplorationProgress {
   completed: boolean;
 }
 
+export interface BackendGeometryShapeElements {
+  faces: number | null;
+  edges: number | null;
+  vertices: number | null;
+  vertices_label: string | null;
+  summary: string | null;
+}
+
+export interface BackendGeometryShapeFormulaNote {
+  label: string;
+  explanation: string | null;
+  formula: string;
+  latex: string | null;
+}
+
+export interface BackendGeometryShapeSurfaceArea {
+  explanation: string | null;
+  formula: string | null;
+  latex: string | null;
+  short_formula: string | null;
+  variants: BackendGeometryShapeFormulaNote[];
+}
+
+export interface BackendGeometryShapeVolume {
+  explanation: string | null;
+  formula: string | null;
+  latex: string | null;
+  short_formula: string | null;
+}
+
+export interface BackendGeometryShapeSymbol {
+  symbol: string;
+  meaning: string;
+}
+
+export interface BackendGeometryShapeStudyMaterial {
+  diagram_caption: string | null;
+  definition: string | null;
+  elements: BackendGeometryShapeElements | null;
+  prerequisites: BackendGeometryShapeFormulaNote[];
+  surface_area: BackendGeometryShapeSurfaceArea | null;
+  volume: BackendGeometryShapeVolume | null;
+  symbols: BackendGeometryShapeSymbol[];
+}
+
 export interface BackendGeometryShape {
   id: number;
   name: string;
   slug: string;
   description: string | null;
+  diagram_image_url?: string | null;
+  study_material?: BackendGeometryShapeStudyMaterial | null;
 }
 
 export interface BackendGeometryMappingSummary {

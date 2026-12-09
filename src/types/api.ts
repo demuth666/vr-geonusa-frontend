@@ -38,6 +38,51 @@ export interface PanoramaHotspot {
   label: string;
 }
 
+export interface GeometryShapeElements {
+  faces: number | null;
+  edges: number | null;
+  vertices: number | null;
+  vertices_label: string | null;
+  summary: string | null;
+}
+
+export interface GeometryShapeFormulaNote {
+  label: string;
+  explanation: string | null;
+  formula: string;
+  latex: string | null;
+}
+
+export interface GeometryShapeSurfaceArea {
+  explanation: string | null;
+  formula: string | null;
+  latex: string | null;
+  short_formula: string | null;
+  variants: GeometryShapeFormulaNote[];
+}
+
+export interface GeometryShapeVolume {
+  explanation: string | null;
+  formula: string | null;
+  latex: string | null;
+  short_formula: string | null;
+}
+
+export interface GeometryShapeSymbol {
+  symbol: string;
+  meaning: string;
+}
+
+export interface GeometryShapeStudyMaterial {
+  diagram_caption: string | null;
+  definition: string | null;
+  elements: GeometryShapeElements | null;
+  prerequisites: GeometryShapeFormulaNote[];
+  surface_area: GeometryShapeSurfaceArea | null;
+  volume: GeometryShapeVolume | null;
+  symbols: GeometryShapeSymbol[];
+}
+
 export interface PanoramaGeometryHint {
   id: string;
   class_key: string;
@@ -51,6 +96,8 @@ export interface PanoramaGeometryHint {
     name: string;
     slug: string;
     description: string | null;
+    diagram_image_url?: string | null;
+    study_material?: GeometryShapeStudyMaterial | null;
   };
   heritage_object_id: string | null;
   heritage_object_name: string | null;
@@ -131,6 +178,8 @@ export interface GeometryApproximation {
   description: string;
   cultural_context: string;
   culture_geometry_relation: string;
+  diagram_image_url?: string | null;
+  study_material?: GeometryShapeStudyMaterial | null;
 }
 
 export interface LearningMaterial {

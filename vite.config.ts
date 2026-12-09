@@ -35,6 +35,10 @@ export default defineConfig({
         target: 'http://localhost:8000',
         changeOrigin: true,
       },
+      '/images': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
       // Proxy MinIO lokal agar klien eksternal (via ngrok) bisa memuat foto
       // panorama & cover lewat origin yang sama tanpa akses ke 127.0.0.1:9000.
       '/vr-geonusa-dev': {

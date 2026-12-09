@@ -6,14 +6,22 @@ export default function InfoPanel({
   onClose,
   children,
   role,
+  className,
 }: {
   label: string;
   onClose?: () => void;
   children: ReactNode;
   role?: 'status' | 'alert' | 'dialog';
+  className?: string;
 }) {
   return (
-    <div id="info-overlay" style={{ display: 'block' }} role={role} aria-live={role === 'dialog' ? undefined : 'polite'}>
+    <div
+      id="info-overlay"
+      className={className}
+      style={{ display: 'block' }}
+      role={role}
+      aria-live={role === 'dialog' ? undefined : 'polite'}
+    >
       {onClose && (
         <button className="close" onClick={onClose} aria-label="Tutup">
           ×

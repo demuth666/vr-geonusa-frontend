@@ -162,6 +162,8 @@ describe('backend -> UI adapters', () => {
           name: 'Kubus',
           slug: 'kubus',
           description: 'Enam sisi persegi.',
+          diagram_image_url: null,
+          study_material: null,
         },
         heritage_object_id: null,
         heritage_object_name: null,
@@ -347,6 +349,111 @@ describe('backend -> UI adapters', () => {
       normalizeMediaUrl('http://127.0.0.1:9000/vr-geonusa-dev/panoramas/borobudur/stupa-induk.jpg')
     ).toBe('/vr-geonusa-dev/panoramas/borobudur/stupa-induk.jpg');
     expect(normalizeMediaUrl('http://localhost:8000/storage/cover.jpg')).toBe('/storage/cover.jpg');
+    expect(normalizeMediaUrl('http://localhost:8000/images/geometry-shapes/kerucut.png')).toBe(
+      '/images/geometry-shapes/kerucut.png'
+    );
     expect(normalizeMediaUrl('https://cdn.test/stupa.jpg')).toBe('https://cdn.test/stupa.jpg');
+  });
+
+  it('maps geometry shape diagram URL and study material on hints and learning material', () => {
+    const studyMaterial = {
+      diagram_caption: 'Kerucut · jari-jari r, tinggi t, garis pelukis s',
+      definition: 'Kerucut memiliki alas lingkaran dan satu titik puncak.',
+      elements: {
+        faces: 2,
+        edges: 1,
+        vertices: 1,
+        vertices_label: 'titik puncak',
+        summary: '2 · 1 · 1 (puncak)',
+      },
+      prerequisites: [
+        {
+          label: 'Garis pelukis (s)',
+          explanation: 'Dihitung dengan teorema Pythagoras.',
+          formula: 's = √(r² + t²)',
+          latex: 's = \\sqrt{r^2 + t^2}',
+        },
+      ],
+      surface_area: {
+        explanation: 'Luas alas + luas selimut.',
+        formula: 'L = πr² + πrs = πr(r + s)',
+        latex: 'L = \\pi r^2 + \\pi r s',
+        short_formula: 'πr(r + s)',
+        variants: [],
+      },
+      volume: {
+        explanation: 'Sepertiga volume tabung.',
+        formula: 'V = ⅓πr²t',
+        latex: 'V = \\frac{1}{3}\\pi r^2 t',
+        short_formula: '⅓πr²t',
+      },
+      symbols: [
+        { symbol: 'r', meaning: 'jari-jari lingkaran alas' },
+        { symbol: 's', meaning: 'garis pelukis' },
+      ],
+    };
+
+    const node: BackendPanoramaNode = {
+      id: 7,
+      name: 'Timur',
+      slug: 'timur',
+      panorama_url: 'https://cdn.test/7.jpg',
+      area: {
+        id: 1,
+        name: 'Pelataran Utama',
+        slug: 'pelataran-utama',
+        heritage_site: { id: 2, name: 'Borobudur', slug: 'borobudur' },
+      },
+      links: [],
+      annotations: [],
+      geometry_hints: [
+        {
+          id: 15,
+          class: 'kerucut',
+          confidence: 0.46,
+          yaw: 10,
+          pitch: 5,
+          geometry_shape: {
+            id: 3,
+            name: 'Kerucut',
+            slug: 'kerucut',
+            description: 'Bangun ruang dengan alas lingkaran dan satu titik puncak.',
+            diagram_image_url: 'http://localhost:8000/images/geometry-shapes/kerucut.png',
+            study_material: studyMaterial,
+          },
+          heritage_mappings: [],
+        },
+      ],
+    };
+
+    const mappedNode = mapPanoramaNode(node);
+    expect(mappedNode.geometry_hints?.[0].geometry_shape.diagram_image_url).toBe(
+      '/images/geometry-shapes/kerucut.png'
+    );
+    expect(mappedNode.geometry_hints?.[0].geometry_shape.study_material).toEqual(studyMaterial);
+
+    const material: BackendLearningMaterial = {
+      heritage_object: { id: 3, name: 'Stupa', slug: 'stupa', description: 'Objek budaya' },
+      geometry_mappings: [
+        {
+          semantics: 'didekati sebagai',
+          micro_quiz_id: 90,
+          geometry_shape: {
+            id: 3,
+            name: 'Kerucut',
+            slug: 'kerucut',
+            description: 'Bangun ruang kerucut.',
+            diagram_image_url: 'http://localhost:8000/images/geometry-shapes/kerucut.png',
+            study_material: studyMaterial,
+          },
+          learning_objectives: [],
+        },
+      ],
+    };
+
+    const mappedMaterial = mapLearningMaterial(material);
+    expect(mappedMaterial.geometry.diagram_image_url).toBe('/images/geometry-shapes/kerucut.png');
+    expect(mappedMaterial.geometry.study_material).toEqual(studyMaterial);
+    expect(mappedMaterial.geometry.formula).toBe('L = πr² + πrs = πr(r + s) · V = ⅓πr²t');
   });
 });
