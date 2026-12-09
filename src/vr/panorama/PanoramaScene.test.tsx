@@ -6,6 +6,8 @@ vi.unmock('@/vr/panorama/PanoramaScene');
 vi.mock('aframe', () => ({}));
 
 import PanoramaScene from './PanoramaScene';
+import { syncRigLocalAnchorToCamera, syncWorldAnchorToCamera } from './vrCameraAnchor';
+import { CAMERA_EYE_HEIGHT } from '@/vr/navigation/position';
 
 const NODE_1: PanoramaNode = {
   id: 'node-1',
@@ -24,6 +26,30 @@ const NODE_1: PanoramaNode = {
     },
   ],
   geometry_hints: [],
+};
+
+const NODE_WITH_HINTS: PanoramaNode = {
+  ...NODE_1,
+  geometry_hints: [
+    {
+      id: 'hint-stupa',
+      class_key: 'setengah_bola',
+      confidence: 0.92,
+      yaw: 0,
+      pitch: 10,
+      width_deg: 12,
+      height_deg: 12,
+      geometry_shape: {
+        id: 'shape-hemisphere',
+        name: 'Setengah Bola',
+        slug: 'setengah-bola',
+        description: 'Setengah permukaan bola.',
+      },
+      heritage_object_id: 'obj-stupa',
+      heritage_object_name: 'Stupa Berlubang',
+      semantics: 'didekati sebagai',
+    },
+  ],
 };
 
 const NODE_2: PanoramaNode = {
@@ -169,5 +195,98 @@ describe('PanoramaScene WebXR controller support', () => {
     const ring = c2.querySelector('.clickable');
     if (ring) fireEvent.click(ring);
     expect(onNavigate).toHaveBeenCalledWith('node-2');
+  });
+
+  it('shows 3D Exit VR button only in VR mode and calls scene.exitVR() on click or B/Y controller press', () => {
+    const { container } = render(<PanoramaScene node={NODE_1} onNavigate={() => {}} />);
+    const scene = container.querySelector('a-scene')!;
+    const exitVR = vi.fn().mockResolvedValue(undefined);
+    scene.exitVR = exitVR;
+    const rightController = container.querySelector('[laser-controls*="hand: right"]')!;
+    const leftController = container.querySelector('[laser-controls*="hand: left"]')!;
+
+    // Hidden before entering VR; B/Y press outside VR should not call exitVR.
+    expect(container.querySelector('#vr-exit-btn')).toBeNull();
+    act(() => {
+      rightController.dispatchEvent(new CustomEvent('bbuttondown', { bubbles: true }));
+    });
+    expect(exitVR).not.toHaveBeenCalled();
+
+    // Enter VR -> 3D Exit button appears and is clickable.
+    act(() => {
+      scene.dispatchEvent(new Event('enter-vr'));
+    });
+    const exitBtn = container.querySelector('#vr-exit-btn');
+    expect(exitBtn).not.toBeNull();
+    expect(exitBtn?.getAttribute('class')).toContain('clickable');
+
+    act(() => {
+      exitBtn!.dispatchEvent(new CustomEvent('click', { bubbles: true }));
+    });
+    expect(exitVR).toHaveBeenCalledTimes(1);
+
+    // Controller B (right) and Y (left) shortcuts also exit VR while active.
+    act(() => {
+      rightController.dispatchEvent(new CustomEvent('bbuttondown', { bubbles: true }));
+      leftController.dispatchEvent(new CustomEvent('ybuttondown', { bubbles: true }));
+    });
+    expect(exitVR).toHaveBeenCalledTimes(3);
+
+    // Exit VR -> 3D Exit button unmounts.
+    act(() => {
+      scene.dispatchEvent(new Event('exit-vr'));
+    });
+    expect(container.querySelector('#vr-exit-btn')).toBeNull();
+  });
+
+  it('keeps geometry hints visible in VR mode, mounted under world camera anchor, and scaled to VR radius to prevent parallax', () => {
+    const { container } = render(<PanoramaScene node={NODE_WITH_HINTS} onNavigate={() => {}} showHints />);
+    const scene = container.querySelector('a-scene')!;
+    const anchor = container.querySelector('#panorama-hints-anchor')!;
+
+    expect(anchor).not.toBeNull();
+    expect(anchor.getAttribute('vr-camera-anchor')).toBe('mode: world');
+    expect(anchor.getAttribute('position')).toBe(`0 ${CAMERA_EYE_HEIGHT} 0`);
+
+    const hintEntityDesktop = anchor.querySelector('a-entity')!;
+    expect(hintEntityDesktop.getAttribute('visible')).toBe('true');
+    expect(hintEntityDesktop.getAttribute('scale')).toBe('1 1 1');
+    expect(hintEntityDesktop.getAttribute('position')).toBe('0.00 0.80 -4.53');
+
+    // Entering VR keeps hints visible and pushes them to 18m with proportional scale.
+    act(() => {
+      scene.dispatchEvent(new Event('enter-vr'));
+    });
+    const hintEntityVr = anchor.querySelector('a-entity')!;
+    expect(hintEntityVr.getAttribute('visible')).toBe('true');
+    expect(hintEntityVr.getAttribute('scale')).toBe('3.913 3.913 3.913');
+    expect(hintEntityVr.getAttribute('position')).toBe('0.00 3.13 -17.73');
+  });
+
+  it('syncs world and rig-local anchors to live WebXR camera position without parallax drift', () => {
+    const setWorld = vi.fn();
+    const worldAnchor = { object3D: { position: { x: 0, y: 0, z: 0, set: setWorld } } };
+
+    // Non-VR desktop: pinned to standard eye height (0, 1.6, 0).
+    syncWorldAnchorToCamera(worldAnchor, { is: () => false });
+    expect(setWorld).toHaveBeenLastCalledWith(0, CAMERA_EYE_HEIGHT, 0);
+
+    // VR mode (e.g. seated at y=1.12m and offset in X/Z): follows live headset world position.
+    const matrixWorld = new Array(16).fill(0);
+    matrixWorld[12] = 0.35;
+    matrixWorld[13] = 1.12;
+    matrixWorld[14] = -0.24;
+    syncWorldAnchorToCamera(worldAnchor, {
+      is: (state) => state === 'vr-mode',
+      camera: { matrixWorld: { elements: matrixWorld } },
+    });
+    expect(setWorld).toHaveBeenLastCalledWith(0.35, 1.12, -0.24);
+
+    // Rig-local anchor (Exit VR button) follows camera local position inside #camera-rig.
+    const setLocal = vi.fn();
+    const rigAnchor = { object3D: { position: { x: 0, y: 0, z: 0, set: setLocal } } };
+    const cameraEl = { object3D: { position: { x: -0.1, y: 1.05, z: 0.2, set: vi.fn() } } };
+    syncRigLocalAnchorToCamera(rigAnchor, cameraEl);
+    expect(setLocal).toHaveBeenLastCalledWith(-0.1, 1.05, 0.2);
   });
 });

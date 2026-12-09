@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import 'aframe';
 import type { PanoramaNode } from '@/types/api';
 import Hotspot from '@/vr/navigation/Hotspot';
-import GeometryHintBox from '@/vr/ml/GeometryHintBox';
+import GeometryHintBox, { DESKTOP_HINT_RADIUS, VR_HINT_RADIUS } from '@/vr/ml/GeometryHintBox';
 import Spinner from '@/components/Spinner';
 import { useUiStore } from '@/store/uiStore';
 import { povFromCameraRotation, wrapYawDeg } from '@/vr/ml/povMatch';
+import { CAMERA_EYE_HEIGHT } from '@/vr/navigation/position';
+import { registerVrCameraAnchor } from './vrCameraAnchor';
 
-const CONTROLLER_RAYCASTER = 'objects: .clickable; far: 25; lineColor: #00e5ff; lineOpacity: 0.85';
+registerVrCameraAnchor();
+
+const CONTROLLER_RAYCASTER = 'objects: .clickable; far: 30; lineColor: #00e5ff; lineOpacity: 0.85';
 const SNAP_TURN_DEG = 30;
 const THUMBSTICK_TRIGGER_THRESHOLD = 0.7;
 const THUMBSTICK_RESET_THRESHOLD = 0.3;
@@ -51,6 +55,7 @@ export default function PanoramaScene({
   // render, tanpa effect reset yang bisa kalah balapan dengan event texture).
   const [loadedNodeId, setLoadedNodeId] = useState<string | null>(null);
   const [isVrMode, setIsVrMode] = useState(false);
+  const isVrModeRef = useRef(false);
   const [hasVrController, setHasVrController] = useState(false);
   const [rigYaw, setRigYaw] = useState(node.initial_yaw);
   const rigYawRef = useRef(node.initial_yaw);
@@ -120,11 +125,27 @@ export default function PanoramaScene({
     }
   }, [onSceneRef, node.id]);
 
+  const handleExitVr = useCallback(() => {
+    const sceneEl = sceneRef.current;
+    if (!sceneEl?.exitVR) return;
+    try {
+      Promise.resolve(sceneEl.exitVR()).catch(() => {
+        // Abaikan jika sesi WebXR sudah lebih dulu ditutup oleh browser headset.
+      });
+    } catch {
+      // Abaikan error sinkron dari polyfill/browser tertentu.
+    }
+  }, []);
+
   useEffect(() => {
     const sceneEl = sceneRef.current;
     if (!sceneEl?.addEventListener) return;
-    const onEnterVr = () => setIsVrMode(true);
+    const onEnterVr = () => {
+      isVrModeRef.current = true;
+      setIsVrMode(true);
+    };
     const onExitVr = () => {
+      isVrModeRef.current = false;
       setIsVrMode(false);
       connectedHandsRef.current.clear();
       setHasVrController(false);
@@ -137,8 +158,8 @@ export default function PanoramaScene({
     };
   }, []);
 
-  // Lacak koneksi controller WebXR (kiri/kanan) + snap-turn lewat thumbstick
-  // agar controller headset bisa menunjuk, klik trigger, dan menoleh nyaman.
+  // Lacak koneksi controller WebXR (kiri/kanan), snap-turn lewat thumbstick,
+  // serta shortcut tombol B/Y untuk keluar dari mode VR.
   useEffect(() => {
     const hands: Array<{ hand: 'left' | 'right'; el: any }> = [
       { hand: 'left', el: leftControllerRef.current },
@@ -156,6 +177,9 @@ export default function PanoramaScene({
       const onDisconnected = () => {
         connectedHandsRef.current.delete(hand);
         setHasVrController(connectedHandsRef.current.size > 0);
+      };
+      const onExitButtonDown = () => {
+        if (isVrModeRef.current) handleExitVr();
       };
       const onThumbstickMoved = (evt: Event) => {
         const detail = (evt as CustomEvent<{ x?: number; y?: number }>).detail;
@@ -179,17 +203,21 @@ export default function PanoramaScene({
       el.addEventListener('controllerconnected', onConnected);
       el.addEventListener('controllerdisconnected', onDisconnected);
       el.addEventListener('thumbstickmoved', onThumbstickMoved);
+      el.addEventListener('bbuttondown', onExitButtonDown);
+      el.addEventListener('ybuttondown', onExitButtonDown);
       cleanups.push(() => {
         el.removeEventListener('controllerconnected', onConnected);
         el.removeEventListener('controllerdisconnected', onDisconnected);
         el.removeEventListener('thumbstickmoved', onThumbstickMoved);
+        el.removeEventListener('bbuttondown', onExitButtonDown);
+        el.removeEventListener('ybuttondown', onExitButtonDown);
       });
     }
 
     return () => {
       for (const cleanup of cleanups) cleanup();
     };
-  }, []);
+  }, [handleExitVr]);
 
   // Catat yaw/pitch terakhir + kabari ExplorePage saat POV berubah agar
   // notifikasi deteksi geometri otomatis muncul tanpa call ML per frame.
@@ -230,7 +258,7 @@ export default function PanoramaScene({
         embedded
         renderer="colorManagement: true; preserveDrawingBuffer: true; antialias: true"
         cursor={isVrMode ? undefined : 'rayOrigin: mouse'}
-        raycaster={isVrMode ? undefined : 'objects: .clickable; far: 25'}
+        raycaster={isVrMode ? undefined : 'objects: .clickable; far: 30'}
         xr-mode-ui="enabled: true; XRMode: vr"
         loading-screen="enabled: false"
         style={{ width: '100%', height: '100%' }}
@@ -260,8 +288,8 @@ export default function PanoramaScene({
               scale={useGazeFuse ? '1 1 1' : '0.55 0.55 0.55'}
               raycaster={
                 useGazeFuse
-                  ? 'enabled: true; objects: .clickable; far: 25'
-                  : 'enabled: false; objects: .clickable; far: 25'
+                  ? 'enabled: true; objects: .clickable; far: 30'
+                  : 'enabled: false; objects: .clickable; far: 30'
               }
               animation__fusing="property: scale; from: 1 1 1; to: 0.5 0.5 0.5; dur: 1500; startEvents: fusing"
               animation__defuse="property: scale; to: 1 1 1; dur: 200; startEvents: mouseleave"
@@ -280,16 +308,74 @@ export default function PanoramaScene({
             laser-controls="hand: right"
             raycaster={CONTROLLER_RAYCASTER}
           />
+          {/* Tombol 3D Keluar VR di bawah pandangan (hanya tampil saat sesi WebXR VR aktif). */}
+          {isVrMode && (
+            <a-entity
+              id="vr-exit-anchor"
+              position={`0 ${CAMERA_EYE_HEIGHT} 0`}
+              vr-camera-anchor="mode: rig-local"
+            >
+              <a-entity position="0 -1.05 -1.9" rotation="-28 0 0">
+                <a-plane
+                  width="1.02"
+                  height="0.4"
+                  color="#FCA5A5"
+                  opacity="0.92"
+                  transparent="true"
+                  side="double"
+                  position="0 0 -0.005"
+                />
+                <a-plane
+                  id="vr-exit-btn"
+                  class="clickable"
+                  width="0.96"
+                  height="0.34"
+                  color="#B91C1C"
+                  opacity="0.96"
+                  transparent="true"
+                  side="double"
+                  animation__hover="property: components.material.material.color; type: color; to: #DC2626; dur: 150; startEvents: mouseenter"
+                  animation__leave="property: components.material.material.color; type: color; to: #B91C1C; dur: 150; startEvents: mouseleave"
+                  onClick={handleExitVr}
+                />
+                <a-text
+                  value="Keluar VR"
+                  align="center"
+                  color="#FFFFFF"
+                  width="2.4"
+                  position={hasVrController ? '0 0.04 0.01' : '0 0 0.01'}
+                />
+                {hasVrController && (
+                  <a-text
+                    value="atau tekan B / Y"
+                    align="center"
+                    color="#FEE2E2"
+                    width="1.5"
+                    position="0 -0.09 0.01"
+                  />
+                )}
+              </a-entity>
+            </a-entity>
+          )}
         </a-entity>
-        {(node.geometry_hints ?? []).map((hint) => (
-          <GeometryHintBox
-            key={hint.id}
-            hint={hint}
-            active={hint.id === activeHintId}
-            visible={showHints}
-            onSelect={onSelectHint}
-          />
-        ))}
+        {/* Anchor ruang dunia: mengikuti posisi kepala kamera di VR agar pin hint bebas paralaks. */}
+        <a-entity
+          id="panorama-hints-anchor"
+          position={`0 ${CAMERA_EYE_HEIGHT} 0`}
+          vr-camera-anchor="mode: world"
+        >
+          {(node.geometry_hints ?? []).map((hint) => (
+            <GeometryHintBox
+              key={hint.id}
+              hint={hint}
+              active={hint.id === activeHintId}
+              visible={showHints}
+              radius={isVrMode ? VR_HINT_RADIUS : DESKTOP_HINT_RADIUS}
+              eyeHeight={0}
+              onSelect={onSelectHint}
+            />
+          ))}
+        </a-entity>
         {node.hotspots.map((h) => (
           <Hotspot key={h.id} hotspot={h} onActivate={onNavigate} />
         ))}
