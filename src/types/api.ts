@@ -193,6 +193,7 @@ export interface LearningMaterial {
 export interface QuizOption {
   id: string;
   text: string;
+  image_url?: string | null;
 }
 
 export interface QuizQuestion {
@@ -224,6 +225,10 @@ export type AssessmentInstrument = 'pretest' | 'posttest' | 'self_efficacy';
 export interface AssessmentItem {
   id: string;
   prompt: string;
+  photo_url?: string | null;
+  photo_caption?: string | null;
+  diagram_url?: string | null;
+  diagram_caption?: string | null;
   options: QuizOption[];
   /** Jawaban yang sudah tersimpan di backend, untuk melanjutkan draft setelah refresh. */
   selected_option_id?: string | null;

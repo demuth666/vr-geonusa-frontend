@@ -270,9 +270,14 @@ export function mapAssessmentAttempt(attempt: BackendAssessmentAttempt): Assessm
     items: attempt.items.map((item) => ({
       id: id(item.id),
       prompt: item.prompt,
+      photo_url: item.photo_url ? normalizeMediaUrl(item.photo_url) : null,
+      photo_caption: item.photo_caption ?? null,
+      diagram_url: item.diagram_url ? normalizeMediaUrl(item.diagram_url) : null,
+      diagram_caption: item.diagram_caption ?? null,
       options: item.options.map((option) => ({
         id: id(option.id),
         text: option.text,
+        image_url: option.image_url ? normalizeMediaUrl(option.image_url) : null,
       })),
       selected_option_id:
         item.selected_option_id != null ? id(item.selected_option_id) : null,

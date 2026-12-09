@@ -296,12 +296,17 @@ export interface BackendQuizAnswer {
 export interface BackendAssessmentOption {
   id: number;
   text: string;
+  image_url?: string | null;
   position: number;
 }
 
 export interface BackendAssessmentItem {
   id: number;
   prompt: string;
+  photo_url?: string | null;
+  photo_caption?: string | null;
+  diagram_url?: string | null;
+  diagram_caption?: string | null;
   position: number;
   selected_option_id: number | null;
   options: BackendAssessmentOption[];

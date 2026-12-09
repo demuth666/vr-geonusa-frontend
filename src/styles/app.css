@@ -98,14 +98,34 @@ button.nav-admin:disabled { opacity: .6; cursor: wait; }
 .progress-fill { height: 100%; border-radius: 4px; background: var(--green); transition: width .5s var(--ease-out); }
 
 /* ── Assessment (pretest / posttest / self-efficacy) ──── */
-.assess-wrap { max-width: 660px; margin: 0 auto; padding: 40px 16px 64px; }
+.assess-wrap { max-width: 780px; margin: 0 auto; padding: 40px 16px 64px; }
 .assess-head { text-align: center; margin-bottom: 24px; }
 .assess-head .section-h2 { margin-bottom: 6px; }
 .assess-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .assess-progress .progress-track { flex: 1; }
 .assess-progress-label { font-size: .8rem; font-weight: 800; color: var(--text-2); white-space: nowrap; }
-.assess-question { font-family: var(--f-display); font-size: 1.2rem; font-weight: 700; color: var(--text); line-height: 1.45; margin-bottom: 16px; }
+.assess-question { font-family: var(--f-display); font-size: 1.15rem; font-weight: 700; color: var(--text); line-height: 1.5; margin-bottom: 16px; }
+.assess-media-wrap { margin-bottom: 18px; }
+.assess-media-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.assess-media-grid.is-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.assess-figure {
+  margin: 0; padding: 12px; border-radius: 16px;
+  border: 2px solid var(--card-border); background: #FFFFFF;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.assess-figure-tag {
+  align-self: flex-start; font-size: .72rem; font-weight: 800; letter-spacing: .02em;
+  color: var(--text-2); background: var(--bg-2); padding: 3px 10px; border-radius: 999px;
+}
+.assess-figure-img {
+  width: 100%; max-height: 280px; object-fit: contain; border-radius: 10px; display: block;
+  margin: auto 0;
+}
+.assess-figure-photo .assess-figure-img { object-fit: cover; aspect-ratio: 16 / 10; }
+.assess-figure-caption { font-size: .78rem; color: var(--text-2); line-height: 1.4; }
+.assess-media-hint { margin: 8px 2px 0; font-size: .8rem; color: var(--text-2); line-height: 1.4; }
 .assess-options { display: flex; flex-direction: column; gap: 10px; }
+.assess-options.is-visual-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .assess-option {
   display: flex; align-items: center; gap: 12px; cursor: pointer;
   padding: 13px 16px; border-radius: 14px; border: 2.5px solid var(--card-border);
@@ -116,6 +136,20 @@ button.nav-admin:disabled { opacity: .6; cursor: wait; }
 .assess-option:hover { border-color: #A7F3D0; background: #F0FDF4; }
 .assess-option.is-selected { border-color: var(--green); background: var(--green-soft); box-shadow: 0 3px 0 var(--green-dark); }
 .assess-option input { accent-color: var(--green); width: 18px; height: 18px; flex-shrink: 0; }
+.assess-option-visual { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+.assess-option-visual-head { display: flex; align-items: center; gap: 8px; }
+.assess-option-letter {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 8px; background: var(--bg-2);
+  font-size: .8rem; font-weight: 800; color: var(--text);
+}
+.assess-option.is-selected .assess-option-letter { background: var(--green); color: #FFFFFF; }
+.assess-option-visual-label { font-size: .85rem; color: var(--text-2); font-weight: 700; }
+.assess-option-img-box {
+  background: #FFFFFF; border-radius: 10px; padding: 8px;
+  border: 1px solid #E2E8F0; display: flex; align-items: center; justify-content: center;
+}
+.assess-option-img { width: 100%; max-height: 180px; object-fit: contain; display: block; }
 .assess-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
 
 /* ── Result page ───────────────────────────────────────── */
@@ -414,6 +448,8 @@ button.nav-admin:disabled { opacity: .6; cursor: wait; }
   .bento { grid-template-rows: 420px 240px 240px; }
   .section-head { margin-bottom: 32px; }
   .assess-wrap { padding-top: 28px; }
+  .assess-media-grid.is-pair { grid-template-columns: 1fr; }
+  .assess-options.is-visual-grid { grid-template-columns: 1fr; }
   .assess-nav .btn { flex: 1; }
   .detail-meta .hero-stat { flex: 1; }
 }

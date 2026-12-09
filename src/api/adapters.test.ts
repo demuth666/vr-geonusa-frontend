@@ -251,20 +251,31 @@ describe('backend -> UI adapters', () => {
     expect(mapped.learning_objective).toBe('Mengenali setengah bola.');
   });
 
-  it('restores draft assessment answers and position', () => {
+  it('restores draft assessment answers, media URLs, and position', () => {
     const attempt: BackendAssessmentAttempt = {
       id: 11,
       type: 'pretest',
-      title: 'Pretest',
+      title: 'Pretest Kecerdasan Spasial',
       status: 'draft',
       submitted_at: null,
       items: [
         {
           id: 1,
           prompt: 'Soal 1',
+          photo_url: 'http://localhost:8000/images/assessments/spatial/q01-photo.jpg',
+          photo_caption: 'F-01 · Candi Borobudur',
+          diagram_url: 'http://localhost:8000/images/assessments/spatial/q01-diagram.png',
+          diagram_caption: null,
           position: 1,
           selected_option_id: 3,
-          options: [{ id: 3, text: 'Bola', position: 1 }],
+          options: [
+            {
+              id: 3,
+              text: 'Pilihan A',
+              image_url: 'http://localhost:8000/images/assessments/spatial/q01-opt-a.png',
+              position: 1,
+            },
+          ],
         },
         {
           id: 2,
@@ -281,6 +292,12 @@ describe('backend -> UI adapters', () => {
     const mapped = mapAssessmentAttempt(attempt);
 
     expect(mapped.items[0].selected_option_id).toBe('3');
+    expect(mapped.items[0].photo_url).toBe('/images/assessments/spatial/q01-photo.jpg');
+    expect(mapped.items[0].photo_caption).toBe('F-01 · Candi Borobudur');
+    expect(mapped.items[0].diagram_url).toBe('/images/assessments/spatial/q01-diagram.png');
+    expect(mapped.items[0].options[0].image_url).toBe('/images/assessments/spatial/q01-opt-a.png');
+    expect(mapped.items[1].photo_url).toBeNull();
+    expect(mapped.items[1].options[0].image_url).toBeNull();
     expect(mapped.current_index).toBe(1);
     expect(mapped.submitted).toBe(false);
   });
