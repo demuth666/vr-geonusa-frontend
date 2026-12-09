@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import * as api from './api';
 
 export function useHeritageSites() {
@@ -27,5 +27,6 @@ export function usePanoramaNode(nodeId: string | null | undefined) {
     queryFn: () => api.getPanoramaNode(nodeId as string),
     enabled: !!nodeId,
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
   });
 }

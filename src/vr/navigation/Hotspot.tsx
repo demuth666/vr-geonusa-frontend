@@ -14,20 +14,32 @@ export default function Hotspot({
   onActivate: (targetNodeId: string) => void;
 }) {
   return (
-    <a-ring
-      class="clickable tour-hotspot-ring"
+    <a-entity
       position={hotspotPosition(hotspot.yaw, hotspot.pitch)}
       rotation={hotspotRotation(hotspot.yaw, hotspot.pitch)}
-      radius-inner="0.26"
-      radius-outer="0.36"
-      color="#00e5ff"
-      opacity="0.82"
-      side="double"
       animation__hover="property: scale; to: 1.12 1.12 1.12; dur: 180; startEvents: mouseenter"
       animation__leave="property: scale; to: 1 1 1; dur: 180; startEvents: mouseleave"
-      onClick={() => onActivate(hotspot.target_node_id)}
     >
+      {/* Area klik/laser transparan solid agar sinar controller yang membidik tengah cincin tidak tembus. */}
+      <a-circle
+        class="clickable"
+        radius="0.42"
+        color="#00e5ff"
+        opacity="0"
+        transparent="true"
+        side="double"
+        position="0 0 -0.01"
+        onClick={() => onActivate(hotspot.target_node_id)}
+      />
+      <a-ring
+        class="tour-hotspot-ring"
+        radius-inner="0.26"
+        radius-outer="0.36"
+        color="#00e5ff"
+        opacity="0.82"
+        side="double"
+      />
       <a-text value={hotspot.label} align="center" color="#ffffff" width="2.3" position="0 -0.56 0" />
-    </a-ring>
+    </a-entity>
   );
 }
